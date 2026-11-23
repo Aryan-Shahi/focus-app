@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Focus App</title>
+</head>
+<body>
+  <h1>Focus / Study Productivity App</h1>
+  <p>Server: <span id="server">checking...</span></p>
+  <p>Database: <span id="db">checking...</span></p>
+
+  <script>
+    async function check(url, elementId, key) {
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        document.getElementById(elementId).textContent =
+          data[key] + (data.detail ? " - " + data.detail : "");
+      } catch (err) {
+        document.getElementById(elementId).textContent = "unreachable";
+      }
+    }
+    check("/api/health", "server", "status");
+    check("/api/health/db", "db", "database");
+  </script>
+</body>
+</html>
