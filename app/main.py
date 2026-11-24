@@ -1,12 +1,20 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from app.database import engine
+from app.database import create_db_and_tables, engine
 
-app = FastAPI(title="Focus / Study Productivity App")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_db_and_tables()  # runs once when the server starts
+    yield
+
+
+app = FastAPI(title="Focus / Study Productivity App", lifespan=lifespan)
 
 
 @app.get("/api/health")
