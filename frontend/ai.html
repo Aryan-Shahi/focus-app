@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI - Focus App</title>
+  <style>
+    body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    textarea { width: 100%; box-sizing: border-box; font-family: inherit; }
+    fieldset { margin: 0.8rem 0; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border: 1px solid #ddd; padding: 4px; vertical-align: top; text-align: left; }
+    td input[type=text], td textarea { width: 100%; box-sizing: border-box; }
+    .hint { color: #555; font-size: 0.85rem; }
+    .warn { color: #b00020; }
+    .ok { color: #1b5e20; }
+    #preview { margin-top: 1rem; border-top: 2px solid #ccc; padding-top: 0.5rem; }
+    #preview ul { list-style: none; padding-left: 1.5rem; }
+    #preview li { margin: 0.25rem 0; }
+    #preview li input[type=text] { width: 55%; }
+    button { margin-right: 0.3rem; }
+    .small { font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>AI assistant</h1>
+  <nav><a href="/">Tasks</a> | <a href="/habits.html">Habits</a> | <strong>AI</strong></nav>
+  <p id="key-warning" class="warn"></p>
+
+  <h2>1. Choose a model</h2>
+  <select id="model"></select>
+  <button id="refresh-models" class="small">Refresh list from NVIDIA</button><br />
+  <label class="small">Or type any model id: <input type="text" id="custom-model" size="40" placeholder="e.g. nvidia/nemotron-3-super-120b-a12b" /></label>
+  <p class="hint" id="model-info"></p>
+  <p class="hint" id="task-advice"></p>
+
+  <h2>2. What do you want to do?</h2>
+  <label><input type="radio" name="kind" value="todo" checked /> Clean up a messy todo list</label>
+  <label><input type="radio" name="kind" value="syllabus" /> Parse a syllabus into a study tree</label>
+  <p>Save into: <select id="destination"></select></p>
+  <textarea id="source" rows="10" placeholder="Paste your text here..."></textarea>
+  <p>
+    <button id="generate">Generate preview</button>
+    <span id="busy" class="hint"></span>
+  </p>
+
+  <div id="preview"></div>
+  <p id="result"></p>
+
+  <script src="/ai.js"></script>
+</body>
+</html>

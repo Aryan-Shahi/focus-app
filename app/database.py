@@ -1,4 +1,4 @@
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, SQLModel, create_engine, text
 
 from app.config import settings
 
@@ -20,8 +20,17 @@ def create_db_and_tables():
 
     try:
         SQLModel.metadata.create_all(engine)
+        with engine.begin() as conn:
+            # Only ONE row in timer_sessions may have an empty ended_at
+            # (= a running timer). The database itself refuses a second one.
+            conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS one_running_timer "
+                    "ON timer_sessions ((1)) WHERE ended_at IS NULL"
+                )
+            )
     except Exception as exc:
-        print(f"WARNING: could not create tables: {exc}")
+        print(f"WARNING: could not set up the database: {exc}")
 
 
 def get_session():

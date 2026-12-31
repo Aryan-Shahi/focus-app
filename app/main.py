@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.database import create_db_and_tables, engine
+from app.routers import ai, habits, nodes, timers, tree
 
 
 @asynccontextmanager
@@ -15,6 +16,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Focus / Study Productivity App", lifespan=lifespan)
+
+app.include_router(nodes.router)
+app.include_router(timers.router)
+app.include_router(tree.router)
+app.include_router(habits.router)
+app.include_router(ai.router)
 
 
 @app.get("/api/health")

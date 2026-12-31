@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer
+from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -58,3 +58,30 @@ class TimerSession(SQLModel, table=True):
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
     )
     duration_seconds: int = 0
+
+
+class Habit(SQLModel, table=True):
+    """A habit the user wants to do regularly (e.g. "read 20 minutes")."""
+
+    __tablename__ = "habits"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    created_at: datetime = Field(
+        default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
+
+
+class HabitLog(SQLModel, table=True):
+    """One row means "this habit was done on this day". No row means not done."""
+
+    __tablename__ = "habit_logs"
+    __table_args__ = (UniqueConstraint("habit_id", "log_date", name="one_log_per_habit_day"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    habit_id: int = Field(
+        sa_column=Column(
+            Integer, ForeignKey("habits.id", ondelete="CASCADE"), index=True, nullable=False
+        )
+    )
+    log_date: date = Field(sa_column=Column(Date, index=True, nullable=False))
