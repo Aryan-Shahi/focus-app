@@ -32,6 +32,9 @@
     #grid .behind td { background: #fff8e1; }
     #grid input[type=number] { width: 3.2em; }
     #grid progress { width: 70px; }
+    #month-cards { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .card { border: 1px solid #ddd; border-radius: 6px; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+    .card b { display: block; font-size: 1.15rem; }
   </style>
 </head>
 <body>
@@ -52,6 +55,16 @@
     <button id="copy-goals">Copy last month's goals</button>
     <p id="month-summary"></p>
     <div id="grid">Loading...</div>
+
+    <h3>Monthly dashboard</h3>
+    <div id="month-cards"></div>
+    <h4>Goal progress</h4>
+    <svg id="ring" viewBox="0 0 120 120" width="140" height="140"></svg>
+    <p id="behind-list"></p>
+    <h4>Completions per day</h4>
+    <svg id="month-daily" viewBox="0 0 760 155" width="100%"></svg>
+    <h4>Last 12 months (completions and goal progress)</h4>
+    <svg id="month-history" viewBox="0 0 760 160" width="100%"></svg>
   </section>
 
   <h2>Stats</h2>
@@ -67,7 +80,8 @@
     <div class="cell l3"></div><div class="cell l4"></div> More
   </div>
 
-  <script src="/grid.js?v=17"></script>
+  <script src="/dashboard.js?v=18"></script>
+  <script src="/grid.js?v=18"></script>
   <script src="/habits.js?v=17"></script>
 </body>
 </html>

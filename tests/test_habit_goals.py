@@ -50,3 +50,15 @@ def test_goals_are_private_and_removed_with_habit(alice, bob):
     assert goal(bob, h, 9) == 404 and view(bob)["habits"] == []
     assert view(alice)["habits"][0]["goal"] == 5
     assert alice.delete(f"/api/habits/{h}").status_code == 204
+
+
+def test_twelve_month_history(alice, bob):
+    h = add(alice, "x")
+    goal(alice, h, 4, 2026, 12)
+    for d in ("2026-12-30", "2026-12-31", "2027-01-01"):
+        tick(alice, h, d)
+    data = alice.get("/api/habits/history/2027/1").json()
+    assert len(data) == 12 and data[0]["month"] == "2026-02"
+    assert data[-2] == {"month": "2026-12", "completions": 2, "target": 4, "progress_percent": 50.0}
+    assert (data[-1]["completions"], data[-1]["progress_percent"]) == (1, None)
+    assert sum(m["completions"] for m in bob.get("/api/habits/history/2027/1").json()) == 0

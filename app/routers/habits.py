@@ -218,3 +218,35 @@ def set_goal(
         session.add(goal)
     session.commit()
     return {"habit_id": habit_id, "year": year, "month": month, "target": data.target}
+
+
+@router.get("/history/{year}/{month}")
+def history(
+    year: int = Path(ge=1971, le=9999),
+    month: int = Path(ge=1, le=12),
+    session: Session = Depends(get_session),
+):
+    """Completions and goal progress for the 12 months ending with the given month."""
+    end = year * 12 + month - 1
+    months = [date(i // 12, i % 12 + 1, 1) for i in range(end - 11, end + 1)]
+    last = date(year, month, monthrange(year, month)[1])
+
+    done = Counter()  # (habit_id, first day of month) -> completions
+    for log in session.exec(
+        select(HabitLog).where(HabitLog.log_date >= months[0], HabitLog.log_date <= last)
+    ):
+        done[(log.habit_id, log.log_date.replace(day=1))] += 1
+    goals = session.exec(select(HabitGoal).where(HabitGoal.month >= months[0], HabitGoal.month <= last)).all()
+
+    result = []
+    for first in months:
+        mine = [g for g in goals if g.month == first]
+        target = sum(g.target for g in mine)
+        counted = sum(min(done[(g.habit_id, first)], g.target) for g in mine)
+        result.append({
+            "month": first.isoformat()[:7],
+            "completions": sum(n for (_, m), n in done.items() if m == first),
+            "target": target,
+            "progress_percent": percent(counted, target),
+        })
+    return result

@@ -24,6 +24,7 @@ function drawGrid(v) {
   document.getElementById("month-label").textContent =
     new Date(v.year, v.month - 1, 1).toLocaleDateString("en", { month: "long", year: "numeric" });
 
+  document.getElementById("month-label").dataset.month = key;
   const t = v.totals;
   document.getElementById("month-summary").textContent =
     t.habits + " habits · " + t.actual + " completions · " + t.active_days + " active days" +
@@ -89,6 +90,7 @@ function drawGrid(v) {
   const { scrollLeft, scrollTop } = wrap;
   wrap.replaceChildren(v.habits.length ? table : el("p", "No habits yet. Add one above."));
   Object.assign(wrap, { scrollLeft, scrollTop });
+  drawDashboard(v);
 }
 
 async function saveAndReload(url, body) {
