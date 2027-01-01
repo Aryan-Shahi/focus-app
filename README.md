@@ -12,6 +12,9 @@ hierarchy with time roll-up and progress bars, plus AI-assisted todo and syllabu
 - **Pomodoro:** configurable focus/break, countdown, auto-stop with sound; timers on tasks and syllabus units
 - **AI (NVIDIA NIM):** model dropdown with recommendations; messy todo text or a pasted syllabus becomes an editable preview, saved only after you confirm
 
+- **Statistics:** totals, streaks, day/week/month charts, time per folder and task, drill-down, delete bad sessions
+- **Accounts:** login, each user sees only their own data (first account adopts data created before accounts existed)
+
 ## Stack
 
 Python + FastAPI, Supabase (PostgreSQL) via SQLModel, NVIDIA NIM (OpenAI-compatible, backend only), plain HTML + vanilla JavaScript.
@@ -30,6 +33,9 @@ frontend/
   index.html, app.js      Tasks page
   habits.html, habits.js  Habits page
   ai.html, ai.js          AI page
+  stats.html, stats.js    Statistics page
+  login.html, login.js, auth.js   Login
+tests/           pytest suite
 PRD.md           Product requirements and project handoff
 .env.example     Template for secrets
 ```
@@ -48,7 +54,16 @@ uvicorn app.main:app --reload
 Open http://127.0.0.1:8000 (tasks) http://127.0.0.1:8000/habits.html (habits) and http://127.0.0.1:8000/ai.html (AI).
 API docs: http://127.0.0.1:8000/docs. Tables are created automatically on startup.
 
+## Run tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Tests use a temporary SQLite database, never your real one.
+
 ## Notes
 
 - Never commit `.env` (it is in `.gitignore`).
-- No login yet: private local use only.
+- Create your account on first visit, then set `ALLOW_REGISTRATION=false` in `.env` if the app is private.

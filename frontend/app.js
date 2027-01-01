@@ -262,6 +262,12 @@ function buildList(nodes) {
       row.appendChild(makeButton("+ Task", () => addNode(prompt("Task name?"), "task", node.id)));
     }
 
+    for (const [label, direction] of [["\u25B2", "up"], ["\u25BC", "down"]]) {
+      row.appendChild(makeButton(label, async () => {
+        await api("POST", "/api/nodes/" + node.id + "/reorder", { direction });
+        await renderTree();
+      }));
+    }
     row.appendChild(makeButton("Rename", async () => {
       const title = (prompt("New name?", node.title) || "").trim();
       if (!title) return;

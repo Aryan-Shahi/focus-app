@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
+import app.tenancy  # noqa: F401  (registers the per-user data filtering)
+from app.auth import require_user
 from app.database import create_db_and_tables, engine
-from app.routers import ai, habits, nodes, timers, tree
+from app.routers import ai, auth, habits, nodes, stats, timers, tree
 
 
 @asynccontextmanager
@@ -17,11 +19,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Focus / Study Productivity App", lifespan=lifespan)
 
-app.include_router(nodes.router)
-app.include_router(timers.router)
-app.include_router(tree.router)
-app.include_router(habits.router)
-app.include_router(ai.router)
+app.include_router(auth.router)  # register, login, logout (public)
+for module in (nodes, timers, tree, habits, ai, stats):  # everything else needs a login
+    app.include_router(module.router, dependencies=[Depends(require_user)])
 
 
 @app.get("/api/health")

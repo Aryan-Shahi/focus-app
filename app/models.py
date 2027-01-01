@@ -1,12 +1,31 @@
 from datetime import date, datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def owner_column() -> Optional[int]:
+    """The user who owns a row. Rows are filtered by it automatically (see app/tenancy.py)."""
+    return Field(
+        default=None,
+        sa_column=Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True),
+    )
+
+
+class User(SQLModel, table=True):
+    __tablename__ = "users"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    email: str = Field(sa_column=Column(String, unique=True, index=True, nullable=False))
+    password_hash: str
+    created_at: datetime = Field(
+        default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
 
 
 class Node(SQLModel, table=True):
@@ -17,6 +36,8 @@ class Node(SQLModel, table=True):
     """
 
     __tablename__ = "nodes"
+
+    user_id: Optional[int] = owner_column()
 
     id: Optional[int] = Field(default=None, primary_key=True)
     parent_id: Optional[int] = Field(
@@ -44,6 +65,8 @@ class TimerSession(SQLModel, table=True):
 
     __tablename__ = "timer_sessions"
 
+    user_id: Optional[int] = owner_column()
+
     id: Optional[int] = Field(default=None, primary_key=True)
     node_id: int = Field(
         sa_column=Column(
@@ -64,6 +87,8 @@ class Habit(SQLModel, table=True):
     """A habit the user wants to do regularly (e.g. "read 20 minutes")."""
 
     __tablename__ = "habits"
+
+    user_id: Optional[int] = owner_column()
 
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str

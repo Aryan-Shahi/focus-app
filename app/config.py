@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     default_ai_model: str = "nvidia/nemotron-3-super-120b-a12b"
+    secret_key: str = ""  # signs login cookies; if empty a random one is saved in .secret_key
+    allow_registration: bool = True  # set to false once your account exists
+    cookie_secure: bool = False  # set to true when the site is served over HTTPS
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -1,7 +1,7 @@
 # Focus / Study Productivity App: Product Requirements & Project Handoff
 
 > Purpose of this file: give any engineer or AI assistant full context on what this project is,
-> what is already built, how it is built, and what comes next. Last updated after Step 9.
+> what is already built, how it is built, and what comes next. Last updated after Step 14.
 
 ## 1. Product summary
 
@@ -58,6 +58,11 @@ focus-app/
       tree.py           whole hierarchy with roll-up time and progress
       habits.py         habits, daily logs, overview/stats
       ai.py             AI model list, todo/syllabus preview and confirm
+      stats.py          statistics from timer sessions (summary, breakdown, drill-down, delete session, recompute)
+      auth.py           register, login, logout, me
+    auth.py             password hashing (scrypt), signed login cookie, require_user dependency
+    tenancy.py          automatic per-user filtering of all queries and owner stamping of new rows
+  tests/                pytest suite (always uses a throwaway SQLite database)
     ai/
       client.py         NVIDIA NIM calls (OpenAI SDK), guided JSON with fallback, Pydantic validation, retries
       models.py         curated model guidance + per-task recommendations
@@ -66,6 +71,8 @@ focus-app/
     index.html, app.js  Tasks page: tree, progress bars, timers, move/copy
     habits.html, habits.js  Habits page: checklist, graph, heatmap, stats
     ai.html, ai.js          AI page: model dropdown, todo/syllabus preview (editable) and confirm
+    stats.html, stats.js    Statistics page: cards, day/week/month charts, per-folder time, drill-down, recent sessions
+    login.html, login.js, auth.js   Login page; auth.js redirects to login on 401, adds Log out, shows toast messages instead of alert()
 ```
 
 Run: `pip install -r requirements.txt`, copy `.env.example` to `.env`, set `DATABASE_URL`, then `uvicorn app.main:app --reload`. Interactive API docs at `/docs`. The static frontend is mounted last at `/` so it does not shadow `/api/*`.
@@ -74,6 +81,7 @@ Run: `pip install -r requirements.txt`, copy `.env.example` to `.env`, set `DATA
 
 Tables are created by `SQLModel.metadata.create_all` at startup (no migration tool yet; it creates missing tables but never alters existing ones).
 
+- **users** (`User`): `id`, `email` (unique), `password_hash`, `created_at`. `nodes`, `habits` and `timer_sessions` each have a `user_id` owner column (added automatically to older databases at startup; the first registered user adopts pre-existing rows). `habit_logs` are owned through their habit. One running timer **per user** is enforced by a partial unique index on `timer_sessions(user_id) WHERE ended_at IS NULL`.
 - **nodes** (`Node`): one table for folders, tasks and syllabus units.
   `id`, `parent_id` (self FK, `ON DELETE CASCADE`, null = top level), `node_type` (`folder` | `task` | `unit`), `title`, `is_done`, `position` (order among siblings), `total_seconds` (a node's **own** cached time; only tasks receive time), `created_at`.
   Rules: a task cannot contain children. Deleting a node deletes its subtree (database cascade).
@@ -89,6 +97,7 @@ Nodes (`/api/nodes`)
 - `PATCH /api/nodes/{id}` {title?, is_done?}
 - `POST /api/nodes/{id}/move` {parent_id|null}; `POST /api/nodes/{id}/copy` {parent_id|null}
   (refuse destinations that are tasks, the node itself or its descendants; copies start unchecked with zero time and sessions are not copied; copying into the same parent appends " (copy)")
+- `POST /api/nodes/{id}/reorder` {direction: up|down}: swap with the neighboring sibling (positions are renumbered 0..n-1)
 - `DELETE /api/nodes/{id}` (cascades)
 
 Tree (`/api/tree`)
@@ -112,6 +121,11 @@ AI (`/api/ai`)
   - Syllabus mapping: subject -> folder; every unit/subunit -> `unit` node (checkable, can hold a timer); limits: 500 nodes, 6 levels
 - AI behavior: tries top-level `guided_json` first (works on NVIDIA's hosted API), falls back to prompt-only JSON if rejected, strips `<think>` blocks and code fences, validates with Pydantic and retries up to 3 times. Errors map to clear HTTP codes (503 no key, 429 rate limit, 504 timeout, 502 other).
 
+Stats (`/api/stats`, all from finished sessions, days follow the browser's `tz_offset`)
+- `GET /summary` (today/week/month/all-time, sessions, averages, streaks, daily/weekly/monthly series), `GET /breakdown?period=day|week|month|last7|last30|all` (per folder/task, rolled up), `GET /node/{id}` (drill-down), `GET /recent`, `DELETE /sessions/{id}` (also corrects the task total), `POST /recompute` (rebuild stored task totals), `POST /sessions` (add a finished session by hand: node_id, day, start HH:MM, minutes, tz_offset), `PATCH /sessions/{id}` (change a session's length)
+
+Auth (`/api/auth`, public): `POST /register`, `POST /login`, `POST /logout`, `GET /me`. Every other `/api/*` route except health requires the login cookie (HttpOnly, signed, 30 days); wrong passwords lock an email for 5 minutes after 5 tries; `ALLOW_REGISTRATION=false` closes sign-up. Requests for another user's rows return 404.
+
 Health: `GET /api/health`, `GET /api/health/db`.
 
 ## 7. Frontend behavior (current)
@@ -134,21 +148,27 @@ Health: `GET /api/health`, `GET /api/health/db`.
 7. Tree endpoint with roll-up and progress; move/copy; collapsible UI
 8. Habit tracker (tables, endpoints, graph, heatmap, streaks)
 9. AI foundation (NVIDIA NIM client, model guidance, todo parser, syllabus parser, preview/edit/confirm) plus Pomodoro and timers on units
+10. Statistics page (totals, streaks, day/week/month charts, per-folder time)
+11. Stats drill-down, delete bad sessions, rebuild task totals
+12. User accounts with per-user data isolation and automatic database upgrade
+13. Automated tests (pytest), toast messages instead of alerts, docs refresh
+14. Reorder items with up/down buttons; add and edit sessions by hand on the Stats page
 
 Verification so far: backend tested against SQLite and the pages smoke-tested in jsdom; Supabase/real-browser confirmation is done by the owner at each step.
 
-## 9. Roadmap (not built yet)
+## 9. Roadmap
 
-1. **Statistics**: per day / week / month totals, per-task and per-folder time, streaks, averages, computed from `timer_sessions` (the source of truth), with a stats page and charts.
-2. **User accounts** and a migration tool (e.g. Alembic), because `create_all` cannot alter existing tables.
-3. Polish and hardening: shared frontend helper file, automated tests (pytest), error toasts instead of alerts, drag-and-drop ordering.
+The original brief is fully built. Possible next work, none of it started:
+1. Fixes from real-world runs (first real NVIDIA calls, Supabase behavior).
+2. A proper migration tool (e.g. Alembic) instead of the small automatic upgrades in `database.py`.
+3. Shared frontend helper (the small `api()` function is still copied in several JS files), true drag-and-drop ordering (up/down buttons exist).
 4. Later: user-supplied NVIDIA API key, PDF syllabus upload, optional framework frontend, mobile app.
 
 ## 10. Known limitations and notes
 
-- `total_seconds` on a node is a cache of its own time; roll-ups are computed on read in `/api/tree`. If sessions are ever edited or deleted, the cache must be recomputed from `timer_sessions`.
-- No authentication yet; all endpoints are open (private local use only).
-- No automated test suite yet; checks have been ad hoc scripts. A pytest suite would be a good addition.
+- `total_seconds` on a node is a cache of its own time; roll-ups are computed on read in `/api/tree`. Deleting a session corrects it automatically; `POST /api/stats/recompute` rebuilds it from sessions.
+- Login uses a signed cookie with `SameSite=Lax` and JSON-only write endpoints; there is no separate CSRF token, no password reset and no email verification. Set `SECRET_KEY` and `COOKIE_SECURE=true` when serving over the internet.
+- Automated tests live in `tests/` (run `pytest`); they cover the backend only, not the browser pages, and use a mocked NVIDIA client.
 - Schema changes to existing tables need manual SQL until a migration tool is added.
 - AI features have been tested only with a mocked NVIDIA client (the build sandbox cannot reach NVIDIA). The first real call needs a valid `NVIDIA_API_KEY`; model ids in `app/ai/models.py` come from build.nvidia.com and may need adjusting. Use the page's Refresh button to see the ids your key can use.
 - Pomodoro settings and break state live in the browser; the focus session itself lives on the server.

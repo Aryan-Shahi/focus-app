@@ -1,3 +1,4 @@
+from sqlalchemy import inspect
 from sqlmodel import Session, SQLModel, create_engine, text
 
 from app.config import settings
@@ -12,7 +13,7 @@ engine = (
 
 
 def create_db_and_tables():
-    """Creates any missing tables. Existing tables are left untouched."""
+    """Creates missing tables and applies the small upgrades older databases need."""
     if engine is None:
         print("WARNING: DATABASE_URL not set - skipping table creation.")
         return
@@ -20,13 +21,19 @@ def create_db_and_tables():
 
     try:
         SQLModel.metadata.create_all(engine)
+        existing = inspect(engine)
         with engine.begin() as conn:
-            # Only ONE row in timer_sessions may have an empty ended_at
-            # (= a running timer). The database itself refuses a second one.
+            # Step 12 upgrade: every table that holds user data gets an owner column.
+            for table in ("nodes", "habits", "timer_sessions"):
+                if "user_id" not in {c["name"] for c in existing.get_columns(table)}:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE"))
+                    conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_user_id ON {table} (user_id)"))
+            # Each user may have ONE running timer (an empty ended_at). The database enforces it.
+            conn.execute(text("DROP INDEX IF EXISTS one_running_timer"))
             conn.execute(
                 text(
-                    "CREATE UNIQUE INDEX IF NOT EXISTS one_running_timer "
-                    "ON timer_sessions ((1)) WHERE ended_at IS NULL"
+                    "CREATE UNIQUE INDEX IF NOT EXISTS one_running_timer_per_user "
+                    "ON timer_sessions (user_id) WHERE ended_at IS NULL"
                 )
             )
     except Exception as exc:

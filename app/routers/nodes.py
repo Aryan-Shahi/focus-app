@@ -147,3 +147,26 @@ def delete_node(node_id: int, session: Session = Depends(get_session)):
     node = get_node_or_404(session, node_id)
     session.delete(node)
     session.commit()
+
+
+class Reorder(BaseModel):
+    direction: Literal["up", "down"]
+
+
+@router.post("/{node_id}/reorder")
+def reorder_node(node_id: int, data: Reorder, session: Session = Depends(get_session)):
+    """Moves a node one place up or down among its siblings."""
+    node = get_node_or_404(session, node_id)
+    siblings = session.exec(
+        select(Node).where(Node.parent_id == node.parent_id).order_by(Node.position, Node.id)
+    ).all()
+    i = next(k for k, n in enumerate(siblings) if n.id == node.id)
+    j = i - 1 if data.direction == "up" else i + 1
+    moved = 0 <= j < len(siblings)
+    if moved:
+        siblings[i], siblings[j] = siblings[j], siblings[i]
+    for position, sibling in enumerate(siblings):  # renumber so positions are always 0..n-1
+        sibling.position = position
+        session.add(sibling)
+    session.commit()
+    return {"moved": moved}

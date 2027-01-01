@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Statistics - Focus App</title>
+  <script src="/auth.js"></script>
+  <style>
+    body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    #cards { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .card { border: 1px solid #ddd; border-radius: 6px; padding: 0.5rem 0.9rem; min-width: 120px; }
+    .card b { display: block; font-size: 1.15rem; }
+    .card span { color: #666; font-size: 0.8rem; }
+    svg { width: 100%; height: auto; max-width: 860px; }
+    ul { list-style: none; padding-left: 1.4rem; }
+    #breakdown > ul { padding-left: 0; }
+    li { margin: 0.3rem 0; }
+    .bar { display: inline-block; height: 8px; background: #40c463; vertical-align: middle; margin-left: 0.5rem; }
+    .link { cursor: pointer; text-decoration: underline; }
+    td { border-bottom: 1px solid #eee; }
+    .meta { color: #666; font-size: 0.85rem; margin-left: 0.4rem; }
+  </style>
+</head>
+<body>
+  <h1>Statistics</h1>
+  <nav><a href="/">Tasks</a> | <a href="/habits.html">Habits</a> | <a href="/ai.html">AI</a> | <strong>Stats</strong></nav>
+
+  <div id="cards"></div>
+
+  <h2>Per day (last <select id="days"><option>14</option><option selected>30</option><option>90</option></select> days)</h2>
+  <svg id="chart-daily" viewBox="0 0 760 200"></svg>
+  <h2>Per week (last 12 weeks, Monday start)</h2>
+  <svg id="chart-weekly" viewBox="0 0 760 200"></svg>
+  <h2>Per month (last 12 months)</h2>
+  <svg id="chart-monthly" viewBox="0 0 760 200"></svg>
+
+  <h2>Time per folder and task</h2>
+  <select id="period">
+    <option value="day">Today</option>
+    <option value="week" selected>This week</option>
+    <option value="month">This month</option>
+    <option value="last7">Last 7 days</option>
+    <option value="last30">Last 30 days</option>
+    <option value="all">All time</option>
+  </select>
+  <p class="meta" id="breakdown-total"></p>
+  <div id="breakdown"></div>
+
+  <div id="detail" style="display:none; border:1px solid #ddd; border-radius:6px; padding:0.6rem; margin-top:1rem;">
+    <h3 id="detail-title"></h3>
+    <p class="meta" id="detail-meta"></p>
+    <svg id="chart-node" viewBox="0 0 760 200"></svg>
+  </div>
+
+  <h2>Recent sessions</h2>
+  <p class="meta">Forgot to stop a timer? Delete the session and the totals are corrected.</p>
+  <table id="recent" cellpadding="4"></table>
+
+  <h2>Add a session by hand</h2>
+  <p class="meta">For work you forgot to track. Times are in your local time.</p>
+  <select id="manual-node"></select>
+  <input type="date" id="manual-day" />
+  <input type="time" id="manual-start" value="09:00" />
+  <input type="number" id="manual-minutes" min="1" max="1440" value="30" style="width:5em" /> min
+  <button id="manual-add">Add session</button>
+
+  <h2>Maintenance</h2>
+  <button id="recompute">Rebuild stored task totals from sessions</button>
+  <span class="meta" id="recompute-msg"></span>
+
+  <script src="/stats.js"></script>
+</body>
+</html>

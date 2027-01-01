@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Log in - Focus App</title>
+  <script src="/auth.js"></script>
+  <style>
+    body { font-family: sans-serif; max-width: 380px; margin: 4rem auto; padding: 0 1rem; }
+    input { display: block; width: 100%; box-sizing: border-box; margin: 0.4rem 0 0.8rem; padding: 0.4rem; }
+    button { margin-right: 0.4rem; }
+    #msg { color: #b00020; min-height: 1.2rem; }
+  </style>
+</head>
+<body>
+  <h1>Focus App</h1>
+  <label>Email <input type="email" id="email" autocomplete="username" /></label>
+  <label>Password (at least 8 characters) <input type="password" id="password" autocomplete="current-password" /></label>
+  <p>
+    <button id="login">Log in</button>
+    <button id="register">Create account</button>
+  </p>
+  <p id="msg"></p>
+  <script src="/login.js"></script>
+</body>
+</html>
