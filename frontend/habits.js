@@ -30,7 +30,7 @@ function svgEl(name, attrs, text) {
 }
 
 // ---------- state ----------
-const today = fmt(new Date()); // the browser decides what "today" is
+let today = fmt(new Date()); // the browser decides what "today" is
 let selected = today;
 let data = null;
 
@@ -188,5 +188,14 @@ document.getElementById("day").addEventListener("change", (e) => {
   selected = e.target.value;
   drawChecklist();
 });
+
+// If the page stays open past midnight, move on to the new day.
+setInterval(() => {
+  const now = fmt(new Date());
+  if (now === today) return;
+  if (selected === today) selected = now;
+  today = now;
+  load();
+}, 60000);
 
 load();

@@ -1,13 +1,14 @@
+from calendar import monthrange
 from collections import Counter
 from datetime import date, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from app.database import get_session
-from app.models import Habit, HabitLog
+from app.models import Habit, HabitGoal, HabitLog
 
 router = APIRouter(prefix="/api/habits", tags=["habits"])
 
@@ -18,6 +19,26 @@ class HabitIn(BaseModel):
 
 class LogIn(BaseModel):
     done: bool
+
+
+class GoalIn(BaseModel):
+    target: Optional[int] = Field(ge=1, le=31)  # null removes the goal
+
+
+def streaks(done: set, today: date) -> tuple[int, int]:
+    """(current, longest) run of consecutive days, ignoring dates after today."""
+    longest = run = 0
+    previous = None
+    for day in sorted(d for d in done if d <= today):
+        run = run + 1 if previous and (day - previous).days == 1 else 1
+        longest = max(longest, run)
+        previous = day
+    alive = previous is not None and (today - previous).days <= 1
+    return (run if alive else 0), longest
+
+
+def percent(part: int, whole: int) -> Optional[float]:
+    return round(100 * part / whole, 1) if whole else None
 
 
 def get_habit_or_404(session: Session, habit_id: int) -> Habit:
@@ -52,18 +73,9 @@ def overview(
         day = start + timedelta(days=i)
         daily.append({"date": day.isoformat(), "count": per_day.get(day, 0)})
 
-    # Streaks: consecutive days with at least one habit done.
-    longest = run = 0
-    for item in daily:
-        run = run + 1 if item["count"] > 0 else 0
-        longest = max(longest, run)
-    index = len(daily) - 1
-    if daily[index]["count"] == 0:  # today not done yet doesn't break the streak
-        index -= 1
-    current = 0
-    while index >= 0 and daily[index]["count"] > 0:
-        current += 1
-        index -= 1
+    # Streaks and totals use the whole history, not only the days shown.
+    history = session.exec(select(HabitLog.log_date).where(HabitLog.log_date <= end)).all()
+    current, longest = streaks(set(history), end)
 
     return {
         "start": start.isoformat(),
@@ -74,8 +86,8 @@ def overview(
         "stats": {
             "current_streak": current,
             "longest_streak": longest,
-            "total_completions": len(logs),
-            "active_days": sum(1 for d in daily if d["count"] > 0),
+            "total_completions": len(history),
+            "active_days": len(set(history)),
             "average_per_day": round(len(logs) / days, 2),
         },
     }
@@ -126,3 +138,83 @@ def set_log(habit_id: int, log_date: date, data: LogIn, session: Session = Depen
         session.delete(existing)
     session.commit()
     return {"habit_id": habit_id, "date": log_date.isoformat(), "done": data.done}
+
+
+@router.get("/month/{year}/{month}")
+def month_view(
+    year: int = Path(ge=1970, le=9999),
+    month: int = Path(ge=1, le=12),
+    today: Optional[date] = None,
+    session: Session = Depends(get_session),
+):
+    """Monthly grid data. Percentages only involve habits that have a goal."""
+    today = today or date.today()
+    length = monthrange(year, month)[1]
+    first, last = date(year, month, 1), date(year, month, length)
+    elapsed = min(max((today - first).days + 1, 0), length)
+
+    habits = session.exec(select(Habit).order_by(Habit.id)).all()
+    goals = {g.habit_id: g.target for g in session.exec(select(HabitGoal).where(HabitGoal.month == first))}
+    done: dict = {}
+    for log in session.exec(select(HabitLog).where(HabitLog.log_date <= max(last, today))):
+        done.setdefault(log.habit_id, set()).add(log.log_date)
+
+    rows, daily = [], [0] * length
+    for h in habits:
+        dates = done.get(h.id, set())
+        days = sorted(d.day for d in dates if first <= d <= last)
+        for d in days:
+            daily[d - 1] += 1
+        goal, actual = goals.get(h.id), len(days)
+        current, longest = streaks(dates, today)
+        rows.append({
+            "id": h.id, "name": h.name, "goal": goal, "done_days": days, "actual": actual,
+            "remaining": None if goal is None else max(goal - actual, 0),
+            "percent": None if goal is None else percent(min(actual, goal), goal),
+            # behind = fewer completions than an even pace through the month would give
+            "behind": None if goal is None else actual < goal and actual * length < goal * elapsed,
+            "current_streak": current, "longest_streak": longest,
+        })
+
+    with_goal = [r for r in rows if r["goal"] is not None]
+    target = sum(r["goal"] for r in with_goal)
+    counted = sum(min(r["actual"], r["goal"]) for r in with_goal)  # extra ticks never exceed a goal
+    return {
+        "year": year, "month": month, "days": length,
+        "first_weekday": first.weekday(),  # 0 = Monday
+        "habits": rows, "daily": daily,
+        "totals": {
+            "habits": len(rows), "habits_with_goal": len(with_goal),
+            "target": target, "actual": sum(daily), "remaining": target - counted,
+            "progress_percent": percent(counted, target),
+            "goals_met": sum(1 for r in with_goal if r["actual"] >= r["goal"]),
+            "active_days": sum(1 for c in daily if c),
+        },
+    }
+
+
+@router.put("/{habit_id}/goals/{year}/{month}")
+def set_goal(
+    habit_id: int,
+    data: GoalIn,
+    year: int = Path(ge=1970, le=9999),
+    month: int = Path(ge=1, le=12),
+    session: Session = Depends(get_session),
+):
+    """Sets or removes one month's goal. Other months are never touched."""
+    get_habit_or_404(session, habit_id)
+    if data.target is not None and data.target > monthrange(year, month)[1]:
+        raise HTTPException(status_code=422, detail="Goal is larger than the number of days in that month")
+    first = date(year, month, 1)
+    goal = session.exec(
+        select(HabitGoal).where(HabitGoal.habit_id == habit_id, HabitGoal.month == first)
+    ).first()
+    if data.target is None:
+        if goal:
+            session.delete(goal)
+    else:
+        goal = goal or HabitGoal(habit_id=habit_id, month=first, target=data.target)
+        goal.target = data.target
+        session.add(goal)
+    session.commit()
+    return {"habit_id": habit_id, "year": year, "month": month, "target": data.target}

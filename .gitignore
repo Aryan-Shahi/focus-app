@@ -14,3 +14,5 @@ venv/
 
 # login cookie signing key (auto-created)
 .secret_key
+
+backup-*.json

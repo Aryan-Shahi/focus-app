@@ -110,3 +110,19 @@ class HabitLog(SQLModel, table=True):
         )
     )
     log_date: date = Field(sa_column=Column(Date, index=True, nullable=False))
+
+
+class HabitGoal(SQLModel, table=True):
+    """Target completions for one habit in one month. No row means no goal."""
+
+    __tablename__ = "habit_goals"
+    __table_args__ = (UniqueConstraint("habit_id", "month", name="one_goal_per_habit_month"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    habit_id: int = Field(
+        sa_column=Column(
+            Integer, ForeignKey("habits.id", ondelete="CASCADE"), index=True, nullable=False
+        )
+    )
+    month: date = Field(sa_column=Column(Date, nullable=False))  # first day of the month
+    target: int
