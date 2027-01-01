@@ -2,11 +2,12 @@ import re
 from typing import Optional
 
 import openai
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session
 
 from app import credentials
+from app.ai import auto
 from app.ai import client as ai_client
 from app.ai.models import GEMINI_MODELS, MODELS, RECOMMENDED, TASK_ADVICE
 from app.ai.schemas import SyllabusNode, SyllabusPlan, TodoPlan
@@ -71,13 +72,37 @@ def default_model(session: Session) -> str:
     return preferred or (GEMINI_MODELS[0]["id"] if provider == "gemini" else settings.default_ai_model)
 
 
-def run_ai(session: Session, model: Optional[str], system: str, text: str, schema):
+def run_ai(session: Session, response: Response, kind: str, model: Optional[str], system: str, text: str, schema):
+    def call(name: str):
+        try:
+            key = credentials.user_key(session, auto.provider_of(name))
+        except ai_client.AIError as exc:
+            exc.kind = "auth"
+            raise
+        return ai_client.chat_json(name, system, text, schema, api_key=key)
+
     try:
         model = model or default_model(session)
-        key = credentials.user_key(session, "gemini" if ai_client.is_gemini(model) else "nvidia")
-        return ai_client.chat_json(model, system, text, schema, api_key=key)
+        if model != auto.AUTO:  # manual choice: exactly that model, no fallback
+            plan, used, first, failed = call(model), model, model, []
+        else:
+            rows = credentials.saved(session)
+            ready = [p for p in credentials.PROVIDERS
+                     if (p in rows and rows[p].encrypted_key) or credentials.env_key(p)]
+            order = auto.candidates(
+                kind, text, ready,
+                next((p for p, r in rows.items() if r.is_default), ""),
+                {p: r.model for p, r in rows.items()},
+            )
+            plan, used, failed = auto.run(order, call)
+            first = order[0]
     except ai_client.AIError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
+    response.headers["X-AI-Model"] = used
+    response.headers["X-AI-Provider"] = auto.provider_of(used)
+    response.headers["X-AI-First-Choice"] = first
+    response.headers["X-AI-Failed"] = ",".join(m for m, _ in failed)
+    return plan
 
 
 # ---------- models ----------
@@ -126,16 +151,16 @@ def live_gemini_models(session: Session = Depends(get_session)):
 
 # ---------- previews (nothing is saved) ----------
 @router.post("/todos/preview", response_model=TodoPlan)
-def preview_todos(data: PreviewRequest, session: Session = Depends(get_session)):
-    plan = run_ai(session, data.model, TODO_SYSTEM, data.text, TodoPlan)
+def preview_todos(data: PreviewRequest, response: Response, session: Session = Depends(get_session)):
+    plan = run_ai(session, response, "todo", data.model, TODO_SYSTEM, data.text, TodoPlan)
     if not plan.groups:
         raise HTTPException(status_code=502, detail="The model found no tasks in that text. Try again or pick another model.")
     return plan
 
 
 @router.post("/syllabus/preview", response_model=SyllabusPlan)
-def preview_syllabus(data: PreviewRequest, session: Session = Depends(get_session)):
-    plan = run_ai(session, data.model, SYLLABUS_SYSTEM, data.text, SyllabusPlan)
+def preview_syllabus(data: PreviewRequest, response: Response, session: Session = Depends(get_session)):
+    plan = run_ai(session, response, "syllabus", data.model, SYLLABUS_SYSTEM, data.text, SyllabusPlan)
     if not plan.units:
         raise HTTPException(status_code=502, detail="The model found no units in that text. Try again or pick another model.")
     return plan

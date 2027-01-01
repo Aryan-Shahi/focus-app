@@ -9,13 +9,14 @@
 - Step 19: habit categories, manual order, archive/restore
 - Step 20: Google Gemini provider (OpenAI-compatible endpoint), key from .env
 - Step 21: Settings page with encrypted per-account keys, connection test, preferred models
+- Step 22: Auto Choose (rules in app/ai/auto.py), limited fallback, shows the model used
 
 ## Current state and features
 FastAPI + Supabase/SQLModel + vanilla JS. Folders/tasks, stopwatch/Pomodoro, basic habits,
 statistics, accounts, NVIDIA NIM and Gemini todo/syllabus preview and confirm.
 
 ## Incomplete
- categories/order/archive, Auto Choose.
+ categories/order/archive.
 
 ## Known bugs / limits
 - Pomodoro break is lost when you switch pages; auto-stop happens only while Tasks is open
@@ -35,9 +36,8 @@ statistics, accounts, NVIDIA NIM and Gemini todo/syllabus preview and confirm.
 - Saved key overrides .env for that account; .env stays the fallback for all accounts
 
 ## Testing
-38 pytest pass (SQLite, mocked AI). Menu and grid (35 habits) checked in jsdom. Not tested: real browser, Supabase, NVIDIA.
+41 pytest pass (SQLite, mocked AI). Menu and grid (35 habits) checked in jsdom. Not tested: real browser, Supabase, NVIDIA.
 
 ## Roadmap
-22 Auto Choose + fallback
 23 AI improvements, remaining bugs, full testing
 24 visual redesign

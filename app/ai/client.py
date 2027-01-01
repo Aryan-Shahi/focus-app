@@ -18,16 +18,17 @@ T = TypeVar("T", bound=BaseModel)
 class AIError(Exception):
     """An error with a message that is safe to show the user."""
 
-    def __init__(self, status_code: int, message: str):
+    def __init__(self, status_code: int, message: str, kind: str = "other"):
         super().__init__(message)
         self.status_code = status_code
         self.message = message
+        self.kind = kind  # used by Auto Choose to decide what to try next
 
 
 def get_client(api_key: str = "") -> OpenAI:
     api_key = api_key or settings.nvidia_api_key
     if not api_key:
-        raise AIError(503, "NVIDIA_API_KEY is not set. Add it to your .env file and restart the server.")
+        raise AIError(503, "NVIDIA_API_KEY is not set. Add it to your .env file and restart the server.", "auth")
     return OpenAI(
         base_url=settings.nvidia_base_url,
         api_key=api_key,
@@ -40,7 +41,7 @@ def get_gemini_client(api_key: str = "") -> OpenAI:
     """Gemini through Google's OpenAI-compatible endpoint."""
     api_key = api_key or settings.gemini_api_key
     if not api_key:
-        raise AIError(503, "GEMINI_API_KEY is not set. Add it to your .env file and restart the server.")
+        raise AIError(503, "GEMINI_API_KEY is not set. Add it to your .env file and restart the server.", "auth")
     return OpenAI(
         base_url=settings.gemini_base_url,
         api_key=api_key,
@@ -100,20 +101,20 @@ def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts:
                 use_guided = False  # this model/server doesn't support guided JSON; retry without
                 continue
             if gemini:  # Gemini also answers 400 for an invalid key; don't echo the response
-                raise AIError(400, "Gemini rejected the request. Check your API key and the model.")
-            raise AIError(400, f"The model rejected the request: {exc}")
+                raise AIError(400, "Gemini rejected the request. Check your API key and the model.", "rejected")
+            raise AIError(400, f"The model rejected the request: {exc}", "rejected")
         except openai.NotFoundError:
-            raise AIError(400, f"Model '{model}' was not found. Pick another model in the dropdown.")
+            raise AIError(400, f"Model '{model}' was not found. Pick another model in the dropdown.", "model")
         except (openai.AuthenticationError, openai.PermissionDeniedError):
-            raise AIError(502, f"{provider} rejected the API key or this model is not allowed for it.")
+            raise AIError(502, f"{provider} rejected the API key or this model is not allowed for it.", "auth")
         except openai.RateLimitError:
-            raise AIError(429, f"{provider} rate limit or quota reached. Wait a bit or pick a different model.")
+            raise AIError(429, f"{provider} rate limit or quota reached. Wait a bit or pick a different model.", "rate")
         except openai.APITimeoutError:
-            raise AIError(504, "The model took too long to answer. Try again or pick a faster model.")
+            raise AIError(504, "The model took too long to answer. Try again or pick a faster model.", "timeout")
         except openai.APIConnectionError:
-            raise AIError(502, f"Could not reach the {provider} API. Check your internet connection.")
+            raise AIError(502, f"Could not reach the {provider} API. Check your internet connection.", "connection")
         except openai.APIStatusError as exc:
-            raise AIError(502, f"{provider} API error ({exc.status_code}).")
+            raise AIError(502, f"{provider} API error ({exc.status_code}).", "server")
 
         attempts += 1
         reply = response.choices[0].message.content or ""
@@ -129,4 +130,4 @@ def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts:
                 },
             ]
 
-    raise AIError(502, "The model did not return valid structured output after several tries. Try again or pick another model.")
+    raise AIError(502, "The model did not return valid structured output after several tries. Try again or pick another model.", "output")

@@ -17,6 +17,13 @@ async function api(method, url, body) {
     alert("Error " + res.status + ": " + message);
     throw new Error(message);
   }
+  const used = res.headers.get("X-AI-Model");
+  if (used) {
+    const first = res.headers.get("X-AI-First-Choice");
+    const failed = res.headers.get("X-AI-Failed");
+    $("used-model").textContent = "Completed by " + res.headers.get("X-AI-Provider") + " / " + used +
+      (first !== used ? " (first choice: " + first + "; failed: " + failed + ")" : "");
+  }
   return res.json();
 }
 
@@ -51,6 +58,7 @@ function fillModels() {
   const select = $("model");
   const previous = select.value;
   select.innerHTML = "";
+  select.appendChild(new Option("Auto Choose (with fallback)", "auto"));
   addGroup(select, "Recommended", info.models.map((m) => ({
     value: m.id,
     text: m.label + " (" + m.speed + ", " + m.accuracy + " accuracy)" +
@@ -77,7 +85,9 @@ function fillModels() {
 function showGuidance() {
   const id = chosenModel();
   const m = [...info.models, ...info.gemini_models].find((x) => x.id === id);
-  $("model-info").textContent = m
+  $("model-info").textContent = id === "auto"
+    ? "Picks a model by task and text length, and tries another if it fails."
+    : m
     ? m.label + ": " + m.note + " Best for: " + m.best_for.join(", ") + "."
     : "No built-in advice for this model id. Ids starting with gemini- go to Google, others to NVIDIA.";
   const k = kind();
