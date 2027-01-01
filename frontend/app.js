@@ -59,7 +59,17 @@ const settings = loadSettings();
 // ---------- timer state ----------
 // running is null, or { session: {...}, title: "..." }
 let running = null;
+const BREAK_KEY = "breakEndsAt";
 let breakEndsAt = null; // time (ms) when the current break ends, or null
+try { breakEndsAt = Number(localStorage.getItem(BREAK_KEY)) || null; } catch (err) { /* ignore */ }
+if (breakEndsAt !== null && breakEndsAt <= Date.now()) setBreak(null);
+function setBreak(value) {
+  breakEndsAt = value;
+  try {
+    if (value === null) localStorage.removeItem(BREAK_KEY);
+    else localStorage.setItem(BREAK_KEY, String(value));
+  } catch (err) { /* ignore */ }
+}
 let finishing = false;  // true while a Pomodoro focus session is being auto-stopped
 
 function notify(title, body) {
@@ -93,7 +103,10 @@ async function finishPomodoro() {
   try {
     // The server caps the saved time at the planned focus length.
     await api("POST", "/api/timers/stop", { cap_seconds: Math.max(1, Math.round(settings.focus * 60)) });
-    breakEndsAt = Date.now() + settings.brk * 60 * 1000;
+    const focusEnd = running
+      ? Math.min(Date.now(), parseServerTime(running.session.started_at) + settings.focus * 60 * 1000)
+      : Date.now();
+    setBreak(focusEnd + settings.brk * 60 * 1000);
     notify("Focus session done", "Take a " + settings.brk + " minute break.");
     await renderTree();
   } finally {
@@ -127,7 +140,7 @@ function updateTimerBar() {
   }
   const left = (breakEndsAt - Date.now()) / 1000;
   if (left <= 0) {
-    breakEndsAt = null;
+    setBreak(null);
     breakBar.style.display = "none";
     notify("Break over", "Ready for the next focus session.");
   } else {
@@ -137,7 +150,7 @@ function updateTimerBar() {
 }
 
 async function startTimer(nodeId) {
-  breakEndsAt = null; // starting work cancels a break
+  setBreak(null); // starting work cancels a break
   if (settings.mode === "pomodoro") {
     try {
       if (window.Notification && Notification.permission === "default") Notification.requestPermission();
@@ -375,7 +388,7 @@ document.getElementById("add-root").addEventListener("click", async () => {
   input.value = "";
 });
 document.getElementById("timer-stop").addEventListener("click", stopTimer);
-document.getElementById("break-skip").addEventListener("click", () => { breakEndsAt = null; updateTimerBar(); });
+document.getElementById("break-skip").addEventListener("click", () => { setBreak(null); updateTimerBar(); });
 
 // timer settings controls
 const modeSelect = document.getElementById("timer-mode");

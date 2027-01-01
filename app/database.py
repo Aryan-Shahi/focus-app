@@ -5,11 +5,22 @@ from app.config import settings
 
 # The engine is only created if DATABASE_URL is set, so the app can still
 # start (and show a clear message) before the database is configured.
+def driver_url(url: str) -> str:
+    """SQLAlchemy 2.1 picks a different PostgreSQL driver by default; name the one we install."""
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg2://" + url[len(prefix):]
+    return url
+
+
 engine = (
-    create_engine(settings.database_url, pool_pre_ping=True)
+    create_engine(driver_url(settings.database_url), pool_pre_ping=True)
     if settings.database_url
     else None
 )
+
+
+setup_failed = False  # reported by /api/health/db
 
 
 def create_db_and_tables():
@@ -18,6 +29,9 @@ def create_db_and_tables():
         print("WARNING: DATABASE_URL not set - skipping table creation.")
         return
     from app import models  # noqa: F401  (importing registers the tables)
+
+    global setup_failed
+    setup_failed = False
 
     try:
         SQLModel.metadata.create_all(engine)
@@ -37,6 +51,7 @@ def create_db_and_tables():
                 )
             )
     except Exception as exc:
+        setup_failed = True
         print(f"WARNING: could not set up the database: {exc}")
 
 

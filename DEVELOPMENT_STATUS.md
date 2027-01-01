@@ -10,6 +10,7 @@
 - Step 20: Google Gemini provider (OpenAI-compatible endpoint), key from .env
 - Step 21: Settings page with encrypted per-account keys, connection test, preferred models
 - Step 22: Auto Choose (rules in app/ai/auto.py), limited fallback, shows the model used
+- Step 23: database driver fix, Pomodoro break kept across pages, setup failures shown, PostgreSQL 16 upgrade test
 
 ## Current state and features
 FastAPI + Supabase/SQLModel + vanilla JS. Folders/tasks, stopwatch/Pomodoro, basic habits,
@@ -19,9 +20,8 @@ statistics, accounts, NVIDIA NIM and Gemini todo/syllabus preview and confirm.
  categories/order/archive.
 
 ## Known bugs / limits
-- Pomodoro break is lost when you switch pages; auto-stop happens only while Tasks is open
-  (saved time is still capped at the focus length)
-- A database setup failure at startup is only printed as a warning
+- Pomodoro auto-stop happens only while Tasks is open (saved time is still capped at the focus length)
+- No password reset; no automatic restore from backup
 
 ## Architecture decisions
 - Menu is defined once in frontend/auth.js (bump ?v= when that file changes)
@@ -36,8 +36,8 @@ statistics, accounts, NVIDIA NIM and Gemini todo/syllabus preview and confirm.
 - Saved key overrides .env for that account; .env stays the fallback for all accounts
 
 ## Testing
-41 pytest pass (SQLite, mocked AI). Menu and grid (35 habits) checked in jsdom. Not tested: real browser, Supabase, NVIDIA.
+42 pytest pass (SQLite, mocked AI). Menu and grid (35 habits) checked in jsdom. Upgrade from the original schema verified on local PostgreSQL 16.
+Not tested: real browser, Supabase, NVIDIA.
 
 ## Roadmap
-23 AI improvements, remaining bugs, full testing
 24 visual redesign

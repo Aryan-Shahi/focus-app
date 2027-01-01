@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 import app.tenancy  # noqa: F401  (registers the per-user data filtering)
 from app.auth import require_user
+from app import database
 from app.database import create_db_and_tables, engine
 from app.routers import ai, auth, habits, nodes, settings, stats, timers, tree
 
@@ -47,6 +48,8 @@ def health_db():
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
+        if database.setup_failed:
+            return {"database": "error", "detail": "Table setup failed at startup. See the server log."}
         return {"database": "connected"}
     except Exception as exc:
         # This route is public: keep connection details in the server log only.
