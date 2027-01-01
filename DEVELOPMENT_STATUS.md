@@ -8,13 +8,14 @@
 - Step 18: monthly dashboard (cards, ring, daily line, 12-month chart, behind list) and history API
 - Step 19: habit categories, manual order, archive/restore
 - Step 20: Google Gemini provider (OpenAI-compatible endpoint), key from .env
+- Step 21: Settings page with encrypted per-account keys, connection test, preferred models
 
 ## Current state and features
 FastAPI + Supabase/SQLModel + vanilla JS. Folders/tasks, stopwatch/Pomodoro, basic habits,
 statistics, accounts, NVIDIA NIM and Gemini todo/syllabus preview and confirm.
 
 ## Incomplete
- categories/order/archive, API key settings, Auto Choose.
+ categories/order/archive, Auto Choose.
 
 ## Known bugs / limits
 - Pomodoro break is lost when you switch pages; auto-stop happens only while Tasks is open
@@ -31,11 +32,12 @@ statistics, accounts, NVIDIA NIM and Gemini todo/syllabus preview and confirm.
 
 - Model ids starting with gemini- go to Google; all others to NVIDIA. Gemini uses prompt-only JSON + Pydantic
 
+- Saved key overrides .env for that account; .env stays the fallback for all accounts
+
 ## Testing
-35 pytest pass (SQLite, mocked AI). Menu and grid (35 habits) checked in jsdom. Not tested: real browser, Supabase, NVIDIA.
+38 pytest pass (SQLite, mocked AI). Menu and grid (35 habits) checked in jsdom. Not tested: real browser, Supabase, NVIDIA.
 
 ## Roadmap
-21 encrypted API key settings
 22 Auto Choose + fallback
 23 AI improvements, remaining bugs, full testing
 24 visual redesign

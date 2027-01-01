@@ -16,3 +16,4 @@ venv/
 .secret_key
 
 backup-*.json
+.encryption_key

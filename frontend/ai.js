@@ -271,7 +271,7 @@ async function confirmPlan() {
 async function init() {
   info = await api("GET", "/api/ai/models");
   if (!info.configured) {
-    $("key-warning").textContent = "No AI key is set. Add NVIDIA_API_KEY or GEMINI_API_KEY to .env and restart the server.";
+    $("key-warning").textContent = "No AI key is set. Add one on the Settings page.";
   }
   fillModels();
   await loadDestinations();

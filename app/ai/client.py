@@ -4,7 +4,7 @@ Only the backend talks to NVIDIA. The model name is always a parameter.
 """
 import json
 import re
-from typing import Type, TypeVar
+from typing import Optional, Type, TypeVar
 
 import openai
 from openai import OpenAI
@@ -24,24 +24,26 @@ class AIError(Exception):
         self.message = message
 
 
-def get_client() -> OpenAI:
-    if not settings.nvidia_api_key:
+def get_client(api_key: str = "") -> OpenAI:
+    api_key = api_key or settings.nvidia_api_key
+    if not api_key:
         raise AIError(503, "NVIDIA_API_KEY is not set. Add it to your .env file and restart the server.")
     return OpenAI(
         base_url=settings.nvidia_base_url,
-        api_key=settings.nvidia_api_key,
+        api_key=api_key,
         timeout=120,
         max_retries=1,
     )
 
 
-def get_gemini_client() -> OpenAI:
+def get_gemini_client(api_key: str = "") -> OpenAI:
     """Gemini through Google's OpenAI-compatible endpoint."""
-    if not settings.gemini_api_key:
+    api_key = api_key or settings.gemini_api_key
+    if not api_key:
         raise AIError(503, "GEMINI_API_KEY is not set. Add it to your .env file and restart the server.")
     return OpenAI(
         base_url=settings.gemini_base_url,
-        api_key=settings.gemini_api_key,
+        api_key=api_key,
         timeout=120,
         max_retries=1,
     )
@@ -64,7 +66,7 @@ def extract_json(text: str) -> dict:
     return json.loads(text[start : end + 1])
 
 
-def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts: int = 3) -> T:
+def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts: int = 3, api_key: Optional[str] = None) -> T:
     """Asks the model for JSON matching `schema`, validates it with Pydantic, retries on bad output.
 
     First tries NVIDIA's guided JSON (top-level `guided_json`). If the model or server
@@ -72,7 +74,8 @@ def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts:
     """
     gemini = is_gemini(model)
     provider = "Gemini" if gemini else "NVIDIA"
-    client = get_gemini_client() if gemini else get_client()
+    get = get_gemini_client if gemini else get_client
+    client = get(api_key) if api_key else get()
     json_schema = schema.model_json_schema()
     messages = [
         {

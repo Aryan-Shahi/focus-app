@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     default_ai_model: str = "nvidia/nemotron-3-super-120b-a12b"
     gemini_api_key: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    encryption_key: str = ""  # encrypts saved API keys; if empty, saved in .encryption_key
     secret_key: str = ""  # signs login cookies; if empty a random one is saved in .secret_key
     allow_registration: bool = True  # set to false once your account exists
     cookie_secure: bool = False  # set to true when the site is served over HTTPS

@@ -4,6 +4,7 @@ import tempfile
 
 os.environ["DATABASE_URL"] = "sqlite:///" + os.path.join(tempfile.mkdtemp(), "test.db")
 os.environ["SECRET_KEY"] = "test-secret"
+os.environ["ENCRYPTION_KEY"] = "test-encryption"
 os.environ["NVIDIA_API_KEY"] = ""
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["ALLOW_REGISTRATION"] = "true"

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session
 
+from app import credentials
 from app.ai import client as ai_client
 from app.ai.models import GEMINI_MODELS, MODELS, RECOMMENDED, TASK_ADVICE
 from app.ai.schemas import SyllabusNode, SyllabusPlan, TodoPlan
@@ -60,22 +61,35 @@ class SyllabusConfirm(BaseModel):
     parent_id: Optional[int] = None
 
 
-def run_ai(model: Optional[str], system: str, text: str, schema):
+def default_model(session: Session) -> str:
+    rows = credentials.saved(session)
+    ready = [p for p in credentials.PROVIDERS
+             if (rows.get(p) and rows[p].encrypted_key) or credentials.env_key(p)]
+    ready.sort(key=lambda p: not (p in rows and rows[p].is_default))
+    provider = ready[0] if ready else "nvidia"
+    preferred = rows[provider].model if provider in rows else ""
+    return preferred or (GEMINI_MODELS[0]["id"] if provider == "gemini" else settings.default_ai_model)
+
+
+def run_ai(session: Session, model: Optional[str], system: str, text: str, schema):
     try:
-        return ai_client.chat_json(model or settings.default_ai_model, system, text, schema)
+        model = model or default_model(session)
+        key = credentials.user_key(session, "gemini" if ai_client.is_gemini(model) else "nvidia")
+        return ai_client.chat_json(model, system, text, schema, api_key=key)
     except ai_client.AIError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
 
 
 # ---------- models ----------
 @router.get("/models")
-def list_models():
+def list_models(session: Session = Depends(get_session)):
+    rows = credentials.saved(session)
+    have = {p: bool((rows.get(p) and rows[p].encrypted_key) or credentials.env_key(p)) for p in credentials.PROVIDERS}
     return {
-        "configured": bool(settings.nvidia_api_key or settings.gemini_api_key),
-        "providers": {"nvidia": bool(settings.nvidia_api_key), "gemini": bool(settings.gemini_api_key)},
+        "configured": any(have.values()),
+        "providers": have,
         "gemini_models": GEMINI_MODELS,
-        "default": (GEMINI_MODELS[0]["id"] if settings.gemini_api_key and not settings.nvidia_api_key
-                    else settings.default_ai_model),
+        "default": default_model(session),
         "recommended": RECOMMENDED,
         "task_advice": TASK_ADVICE,
         "models": MODELS,
@@ -83,23 +97,25 @@ def list_models():
 
 
 @router.get("/models/live")
-def live_models():
+def live_models(session: Session = Depends(get_session)):
     """Asks NVIDIA which model ids your key can see."""
     try:
-        client = ai_client.get_client()
+        key = credentials.user_key(session, "nvidia")
+        client = ai_client.get_client(key) if key else ai_client.get_client()
         ids = sorted(m.id for m in client.models.list())
     except ai_client.AIError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
-    except openai.OpenAIError as exc:
-        raise HTTPException(status_code=502, detail=f"Could not load the model list from NVIDIA: {exc}")
+    except openai.OpenAIError:
+        raise HTTPException(status_code=502, detail="Could not load the model list from NVIDIA. Check the key.")
     return {"models": ids}
 
 
 @router.get("/models/live/gemini")
-def live_gemini_models():
+def live_gemini_models(session: Session = Depends(get_session)):
     """Asks Google which Gemini model ids your key can see."""
     try:
-        client = ai_client.get_gemini_client()
+        key = credentials.user_key(session, "gemini")
+        client = ai_client.get_gemini_client(key) if key else ai_client.get_gemini_client()
         ids = sorted(m.id.removeprefix("models/") for m in client.models.list())
     except ai_client.AIError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
@@ -110,16 +126,16 @@ def live_gemini_models():
 
 # ---------- previews (nothing is saved) ----------
 @router.post("/todos/preview", response_model=TodoPlan)
-def preview_todos(data: PreviewRequest):
-    plan = run_ai(data.model, TODO_SYSTEM, data.text, TodoPlan)
+def preview_todos(data: PreviewRequest, session: Session = Depends(get_session)):
+    plan = run_ai(session, data.model, TODO_SYSTEM, data.text, TodoPlan)
     if not plan.groups:
         raise HTTPException(status_code=502, detail="The model found no tasks in that text. Try again or pick another model.")
     return plan
 
 
 @router.post("/syllabus/preview", response_model=SyllabusPlan)
-def preview_syllabus(data: PreviewRequest):
-    plan = run_ai(data.model, SYLLABUS_SYSTEM, data.text, SyllabusPlan)
+def preview_syllabus(data: PreviewRequest, session: Session = Depends(get_session)):
+    plan = run_ai(session, data.model, SYLLABUS_SYSTEM, data.text, SyllabusPlan)
     if not plan.units:
         raise HTTPException(status_code=502, detail="The model found no units in that text. Try again or pick another model.")
     return plan

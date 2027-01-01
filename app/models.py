@@ -139,3 +139,17 @@ class HabitSetting(SQLModel, table=True):
     category: str = ""
     position: Optional[int] = None
     archived: bool = False
+
+
+class ApiCredential(SQLModel, table=True):
+    """One user's saved settings for one AI provider. The key is stored encrypted."""
+
+    __tablename__ = "api_credentials"
+
+    user_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    )
+    provider: str = Field(primary_key=True)
+    encrypted_key: Optional[str] = None
+    model: str = ""
+    is_default: bool = False
