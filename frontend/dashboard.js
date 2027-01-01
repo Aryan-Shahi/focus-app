@@ -41,7 +41,7 @@ async function drawDashboard(v) {
   document.getElementById("behind-list").textContent =
     behind.length ? "Behind pace: " + behind.join(", ") : "";
 
-  const months = await api("GET", "/api/habits/history/" + v.year + "/" + v.month);
+  const months = await api("GET", "/api/habits/history/" + v.year + "/" + v.month + "?today=" + today);
   if (document.getElementById("month-label").dataset.month !== key) return; // month changed meanwhile
   const chart = document.getElementById("month-history");
   chart.replaceChildren();

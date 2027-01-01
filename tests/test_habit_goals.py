@@ -62,3 +62,26 @@ def test_twelve_month_history(alice, bob):
     assert data[-2] == {"month": "2026-12", "completions": 2, "target": 4, "progress_percent": 50.0}
     assert (data[-1]["completions"], data[-1]["progress_percent"]) == (1, None)
     assert sum(m["completions"] for m in bob.get("/api/habits/history/2027/1").json()) == 0
+
+
+def names(client, **kw):
+    return [h["name"] for h in view(client, **kw)["habits"]]
+
+
+def test_order_category_and_archive(alice, bob):
+    a, b = add(alice, "a"), add(alice, "b")
+    assert alice.post(f"/api/habits/{b}/reorder", json={"direction": "up"}).status_code == 200
+    assert alice.patch(f"/api/habits/{a}/settings", json={"category": "Morning"}).status_code == 200
+    assert names(alice) == ["b", "a"] and view(alice)["habits"][1]["category"] == "Morning"
+    tick(alice, a, "2026-12-05")
+    goal(alice, a, 5)
+    alice.patch(f"/api/habits/{a}/settings", json={"archived": True})
+    assert names(alice) == ["b"]
+    assert names(alice, year=2026, month=12) == ["b", "a"]
+    assert alice.get("/api/habits/history/2027/1", params={"today": "2027-01-10"}).json()[-1]["target"] == 0
+    o = alice.get("/api/habits/overview", params={"end": "2027-01-10"}).json()
+    assert [h["name"] for h in o["archived"]] == ["a"] and len(o["logs"]) == 1
+    assert bob.patch(f"/api/habits/{a}/settings", json={"archived": False}).status_code == 404
+    alice.patch(f"/api/habits/{a}/settings", json={"archived": False})
+    assert names(alice) == ["b", "a"] and view(alice)["habits"][1]["goal"] == 5
+    assert alice.delete(f"/api/habits/{a}").status_code == 204

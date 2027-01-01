@@ -1,14 +1,14 @@
 from calendar import monthrange
 from collections import Counter
 from datetime import date, timedelta
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from app.database import get_session
-from app.models import Habit, HabitGoal, HabitLog
+from app.models import Habit, HabitGoal, HabitLog, HabitSetting
 
 router = APIRouter(prefix="/api/habits", tags=["habits"])
 
@@ -23,6 +23,22 @@ class LogIn(BaseModel):
 
 class GoalIn(BaseModel):
     target: Optional[int] = Field(ge=1, le=31)  # null removes the goal
+
+
+class SettingsIn(BaseModel):
+    category: Optional[str] = Field(default=None, max_length=30)
+    archived: Optional[bool] = None
+
+
+class MoveIn(BaseModel):
+    direction: Literal["up", "down"]
+
+
+def ordered_habits(session: Session) -> list[tuple[Habit, HabitSetting]]:
+    """All habits with their settings: manually ordered ones first, then by creation."""
+    saved = {s.habit_id: s for s in session.exec(select(HabitSetting))}
+    pairs = [(h, saved.get(h.id) or HabitSetting(habit_id=h.id)) for h in session.exec(select(Habit))]
+    return sorted(pairs, key=lambda p: (p[1].position is None, p[1].position or 0, p[0].id))
 
 
 def streaks(done: set, today: date) -> tuple[int, int]:
@@ -62,7 +78,7 @@ def overview(
     end = end or date.today()
     start = end - timedelta(days=days - 1)
 
-    habits = session.exec(select(Habit).order_by(Habit.id)).all()
+    pairs = ordered_habits(session)
     logs = session.exec(
         select(HabitLog).where(HabitLog.log_date >= start, HabitLog.log_date <= end)
     ).all()
@@ -80,7 +96,8 @@ def overview(
     return {
         "start": start.isoformat(),
         "end": end.isoformat(),
-        "habits": [{"id": h.id, "name": h.name} for h in habits],
+        "habits": [{"id": h.id, "name": h.name, "category": s.category} for h, s in pairs if not s.archived],
+        "archived": [{"id": h.id, "name": h.name} for h, s in pairs if s.archived],
         "logs": [{"habit_id": l.habit_id, "date": l.log_date.isoformat()} for l in logs],
         "daily": daily,
         "stats": {
@@ -153,22 +170,25 @@ def month_view(
     first, last = date(year, month, 1), date(year, month, length)
     elapsed = min(max((today - first).days + 1, 0), length)
 
-    habits = session.exec(select(Habit).order_by(Habit.id)).all()
+    pairs = ordered_habits(session)
     goals = {g.habit_id: g.target for g in session.exec(select(HabitGoal).where(HabitGoal.month == first))}
     done: dict = {}
     for log in session.exec(select(HabitLog).where(HabitLog.log_date <= max(last, today))):
         done.setdefault(log.habit_id, set()).add(log.log_date)
 
     rows, daily = [], [0] * length
-    for h in habits:
+    for h, s in pairs:
         dates = done.get(h.id, set())
         days = sorted(d.day for d in dates if first <= d <= last)
+        # An archived habit stays only where it has history.
+        if s.archived and not days and (h.id not in goals or first >= today.replace(day=1)):
+            continue
         for d in days:
             daily[d - 1] += 1
         goal, actual = goals.get(h.id), len(days)
         current, longest = streaks(dates, today)
         rows.append({
-            "id": h.id, "name": h.name, "goal": goal, "done_days": days, "actual": actual,
+            "id": h.id, "name": h.name, "category": s.category, "archived": s.archived, "goal": goal, "done_days": days, "actual": actual,
             "remaining": None if goal is None else max(goal - actual, 0),
             "percent": None if goal is None else percent(min(actual, goal), goal),
             # behind = fewer completions than an even pace through the month would give
@@ -224,6 +244,7 @@ def set_goal(
 def history(
     year: int = Path(ge=1971, le=9999),
     month: int = Path(ge=1, le=12),
+    today: Optional[date] = None,
     session: Session = Depends(get_session),
 ):
     """Completions and goal progress for the 12 months ending with the given month."""
@@ -238,9 +259,13 @@ def history(
         done[(log.habit_id, log.log_date.replace(day=1))] += 1
     goals = session.exec(select(HabitGoal).where(HabitGoal.month >= months[0], HabitGoal.month <= last)).all()
 
+    archived = set(session.exec(select(HabitSetting.habit_id).where(HabitSetting.archived == True)))  # noqa: E712
+    current = (today or date.today()).replace(day=1)
+
     result = []
     for first in months:
-        mine = [g for g in goals if g.month == first]
+        mine = [g for g in goals if g.month == first and not (
+            g.habit_id in archived and first >= current and not done[(g.habit_id, first)])]
         target = sum(g.target for g in mine)
         counted = sum(min(done[(g.habit_id, first)], g.target) for g in mine)
         result.append({
@@ -250,3 +275,35 @@ def history(
             "progress_percent": percent(counted, target),
         })
     return result
+
+
+@router.patch("/{habit_id}/settings")
+def update_settings(habit_id: int, data: SettingsIn, session: Session = Depends(get_session)):
+    """Changes category and/or archive state. History and goals are kept."""
+    get_habit_or_404(session, habit_id)
+    row = session.get(HabitSetting, habit_id) or HabitSetting(habit_id=habit_id)
+    if data.category is not None:
+        row.category = data.category.strip()
+    if data.archived is not None:
+        row.archived = data.archived
+    session.add(row)
+    session.commit()
+    return {"habit_id": habit_id}
+
+
+@router.post("/{habit_id}/reorder")
+def reorder(habit_id: int, data: MoveIn, session: Session = Depends(get_session)):
+    """Swaps a habit with its neighbour among the active habits."""
+    get_habit_or_404(session, habit_id)
+    rows = [s for _, s in ordered_habits(session) if not s.archived]
+    i = next((n for n, s in enumerate(rows) if s.habit_id == habit_id), None)
+    if i is None:
+        raise HTTPException(status_code=400, detail="Restore the habit before moving it")
+    j = i - 1 if data.direction == "up" else i + 1
+    if 0 <= j < len(rows):
+        rows[i], rows[j] = rows[j], rows[i]
+        for position, row in enumerate(rows):
+            row.position = position
+            session.add(row)
+        session.commit()
+    return {"habit_id": habit_id}

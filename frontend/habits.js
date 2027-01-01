@@ -51,6 +51,7 @@ async function load() {
 function drawChecklist() {
   const ul = document.getElementById("checklist");
   ul.innerHTML = "";
+  drawArchived();
   if (data.habits.length === 0) {
     ul.textContent = "No habits yet. Add one above.";
     return;
@@ -85,9 +86,46 @@ function drawChecklist() {
       await api("DELETE", "/api/habits/" + habit.id);
       await load();
     });
-    li.append(rename, del);
+    const act = async (method, path, body) => {
+      await api(method, "/api/habits/" + habit.id + path, body);
+      await load();
+    };
+    const button = (text, onClick) => {
+      const b = document.createElement("button");
+      b.textContent = text;
+      b.addEventListener("click", onClick);
+      return b;
+    };
+    const category = document.createElement("select");
+    category.setAttribute("aria-label", "Category for " + habit.name);
+    for (const value of new Set(["", "Morning", "Afternoon", "Evening", habit.category])) {
+      category.add(new Option(value || "No category", value, false, value === habit.category));
+    }
+    category.addEventListener("change", () => act("PATCH", "/settings", { category: category.value }));
+
+    li.append(rename, del,
+      button("▲", () => act("POST", "/reorder", { direction: "up" })),
+      button("▼", () => act("POST", "/reorder", { direction: "down" })),
+      button("Archive", () => act("PATCH", "/settings", { archived: true })),
+      category);
     ul.appendChild(li);
   }
+}
+
+function drawArchived() {
+  const list = data.archived || [];
+  document.getElementById("archived-box").hidden = list.length === 0;
+  document.getElementById("archived").replaceChildren(...list.map((habit) => {
+    const li = document.createElement("li");
+    const restore = document.createElement("button");
+    restore.textContent = "Restore";
+    restore.addEventListener("click", async () => {
+      await api("PATCH", "/api/habits/" + habit.id + "/settings", { archived: false });
+      await load();
+    });
+    li.append(habit.name + " ", restore);
+    return li;
+  }));
 }
 
 // ---------- stats ----------
@@ -116,7 +154,7 @@ function drawChart() {
   const svg = document.getElementById("chart");
   svg.innerHTML = "";
   const points = data.daily.slice(-30);
-  const maxY = Math.max(data.habits.length, 1);
+  const maxY = Math.max(data.habits.length, 1, ...points.map((p) => p.count));
   const left = 30, right = 750, top = 10, bottom = 170;
   const step = (right - left) / points.length;
 

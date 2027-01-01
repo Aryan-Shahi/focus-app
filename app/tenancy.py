@@ -8,7 +8,7 @@ from sqlalchemy import event, select
 from sqlalchemy.orm import Session as BaseSession
 from sqlalchemy.orm import with_loader_criteria
 
-from app.models import Habit, HabitGoal, HabitLog, Node, TimerSession
+from app.models import Habit, HabitGoal, HabitLog, HabitSetting, Node, TimerSession
 
 
 @event.listens_for(BaseSession, "do_orm_execute")
@@ -23,6 +23,7 @@ def limit_to_owner(state):
         with_loader_criteria(Habit, Habit.user_id == user_id, include_aliases=True),
         with_loader_criteria(HabitLog, HabitLog.habit_id.in_(my_habits), include_aliases=True),
         with_loader_criteria(HabitGoal, HabitGoal.habit_id.in_(my_habits), include_aliases=True),
+        with_loader_criteria(HabitSetting, HabitSetting.habit_id.in_(my_habits), include_aliases=True),
     )
 
 

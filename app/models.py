@@ -126,3 +126,16 @@ class HabitGoal(SQLModel, table=True):
     )
     month: date = Field(sa_column=Column(Date, nullable=False))  # first day of the month
     target: int
+
+
+class HabitSetting(SQLModel, table=True):
+    """Optional category, manual order and archive flag. No row means the defaults."""
+
+    __tablename__ = "habit_settings"
+
+    habit_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("habits.id", ondelete="CASCADE"), primary_key=True)
+    )
+    category: str = ""
+    position: Optional[int] = None
+    archived: bool = False

@@ -48,7 +48,7 @@ function drawGrid(v) {
   for (const h of v.habits) {
     const row = body.insertRow();
     if (h.behind) row.className = "behind";
-    row.append(el("td", h.name, "name"));
+    row.append(el("td", h.name + (h.category ? " · " + h.category : "") + (h.archived ? " (archived)" : ""), "name"));
 
     const goal = el("input");
     Object.assign(goal, { type: "number", min: 1, max: v.days, value: h.goal ?? "", placeholder: "–" });
@@ -118,7 +118,7 @@ async function copyGoals() {
     api("GET", monthUrl(before.getFullYear(), before.getMonth() + 1)),
   ]);
   const previous = new Map(old.habits.map((h) => [h.id, h.goal]));
-  const todo = now.habits.filter((h) => h.goal === null && previous.get(h.id));
+  const todo = now.habits.filter((h) => h.goal === null && !h.archived && previous.get(h.id));
   if (!todo.length) return alert("No goals to copy from the previous month.");
   if (!confirm("Copy " + todo.length + " goal(s) from the previous month?")) return;
   for (const h of todo) {
