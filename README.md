@@ -15,6 +15,8 @@ hierarchy with time roll-up and progress bars, plus AI-assisted todo and syllabu
 - **Statistics:** totals, streaks, day/week/month charts, time per folder and task, drill-down, delete bad sessions
 - **Accounts:** login, each user sees only their own data (first account adopts data created before accounts existed)
 
+- **Navigation:** the main menu is defined once, in `frontend/auth.js`
+
 ## Stack
 
 Python + FastAPI, Supabase (PostgreSQL) via SQLModel, NVIDIA NIM (OpenAI-compatible, backend only), plain HTML + vanilla JavaScript.

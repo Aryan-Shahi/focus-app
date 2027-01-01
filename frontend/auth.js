@@ -43,6 +43,26 @@
   };
   if (onLoginPage) return;
 
+  // The one place the main menu is defined, so every page shows the same tabs.
+  const TABS = [["/", "Tasks"], ["/habits.html", "Habits"], ["/ai.html", "AI"], ["/stats.html", "Statistics"]];
+  document.addEventListener("DOMContentLoaded", () => {
+    const nav = document.querySelector("nav");
+    if (!nav) return;
+    const here = location.pathname === "/index.html" ? "/" : location.pathname;
+    nav.textContent = "";
+    TABS.forEach(([href, label], i) => {
+      if (i) nav.append(" | ");
+      const link = document.createElement("a");
+      link.href = href;
+      link.textContent = label;
+      if (href === here) {
+        link.setAttribute("aria-current", "page");
+        link.style.cssText = "font-weight:bold;color:inherit;text-decoration:none;";
+      }
+      nav.appendChild(link);
+    });
+  });
+
   document.addEventListener("DOMContentLoaded", async () => {
     try {
       const me = await (await fetch("/api/auth/me")).json();

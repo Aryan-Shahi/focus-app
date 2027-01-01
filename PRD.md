@@ -153,6 +153,7 @@ Health: `GET /api/health`, `GET /api/health/db`.
 12. User accounts with per-user data isolation and automatic database upgrade
 13. Automated tests (pytest), toast messages instead of alerts, docs refresh
 14. Reorder items with up/down buttons; add and edit sessions by hand on the Stats page
+15. Single shared navigation menu, no stale cached pages, public database check no longer exposes error details
 
 Verification so far: backend tested against SQLite and the pages smoke-tested in jsdom; Supabase/real-browser confirmation is done by the owner at each step.
 

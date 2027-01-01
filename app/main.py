@@ -19,6 +19,15 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Focus / Study Productivity App", lifespan=lifespan)
 
+@app.middleware("http")
+async def revalidate_pages(request, call_next):
+    """Makes the browser check for a newer page/script instead of silently reusing an old copy."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 app.include_router(auth.router)  # register, login, logout (public)
 for module in (nodes, timers, tree, habits, ai, stats):  # everything else needs a login
     app.include_router(module.router, dependencies=[Depends(require_user)])
@@ -40,7 +49,9 @@ def health_db():
             conn.execute(text("SELECT 1"))
         return {"database": "connected"}
     except Exception as exc:
-        return {"database": "error", "detail": str(exc)}
+        # This route is public: keep connection details in the server log only.
+        print(f"Database health check failed: {exc}")
+        return {"database": "error", "detail": "Could not connect. See the server log."}
 
 
 # Serve the frontend. Keep this LAST so it doesn't shadow the /api routes.
