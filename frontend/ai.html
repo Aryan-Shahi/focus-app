@@ -30,7 +30,8 @@
 
   <h2>1. Choose a model</h2>
   <select id="model"></select>
-  <button id="refresh-models" class="small">Refresh list from NVIDIA</button><br />
+  <button id="refresh-models" class="small">Refresh list from NVIDIA</button>
+  <button id="refresh-gemini" class="small">Refresh list from Gemini</button><br />
   <label class="small">Or type any model id: <input type="text" id="custom-model" size="40" placeholder="e.g. nvidia/nemotron-3-super-120b-a12b" /></label>
   <p class="hint" id="model-info"></p>
   <p class="hint" id="task-advice"></p>
@@ -48,6 +49,6 @@
   <div id="preview"></div>
   <p id="result"></p>
 
-  <script src="/ai.js"></script>
+  <script src="/ai.js?v=20"></script>
 </body>
 </html>

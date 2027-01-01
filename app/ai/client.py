@@ -35,6 +35,23 @@ def get_client() -> OpenAI:
     )
 
 
+def get_gemini_client() -> OpenAI:
+    """Gemini through Google's OpenAI-compatible endpoint."""
+    if not settings.gemini_api_key:
+        raise AIError(503, "GEMINI_API_KEY is not set. Add it to your .env file and restart the server.")
+    return OpenAI(
+        base_url=settings.gemini_base_url,
+        api_key=settings.gemini_api_key,
+        timeout=120,
+        max_retries=1,
+    )
+
+
+def is_gemini(model: str) -> bool:
+    # NVIDIA ids look like "vendor/name"; Google's are plain "gemini-..."
+    return model.startswith("gemini-")
+
+
 def extract_json(text: str) -> dict:
     """Finds the JSON object in a model reply (handles <think> blocks and code fences)."""
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
@@ -53,7 +70,9 @@ def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts:
     First tries NVIDIA's guided JSON (top-level `guided_json`). If the model or server
     rejects that parameter, it falls back to prompt-only JSON automatically.
     """
-    client = get_client()
+    gemini = is_gemini(model)
+    provider = "Gemini" if gemini else "NVIDIA"
+    client = get_gemini_client() if gemini else get_client()
     json_schema = schema.model_json_schema()
     messages = [
         {
@@ -64,11 +83,11 @@ def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts:
         },
         {"role": "user", "content": user},
     ]
-    use_guided = True
+    use_guided = not gemini  # guided_json is NVIDIA-only
     attempts = 0
 
     while attempts < max_attempts:
-        kwargs = dict(model=model, messages=messages, temperature=0.2, max_tokens=8192)
+        kwargs = dict(model=model, messages=messages, temperature=0.2, max_tokens=16384 if gemini else 8192)
         if use_guided:
             kwargs["extra_body"] = {"guided_json": json_schema}
         try:
@@ -77,19 +96,21 @@ def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts:
             if use_guided:
                 use_guided = False  # this model/server doesn't support guided JSON; retry without
                 continue
+            if gemini:  # Gemini also answers 400 for an invalid key; don't echo the response
+                raise AIError(400, "Gemini rejected the request. Check your API key and the model.")
             raise AIError(400, f"The model rejected the request: {exc}")
         except openai.NotFoundError:
             raise AIError(400, f"Model '{model}' was not found. Pick another model in the dropdown.")
         except (openai.AuthenticationError, openai.PermissionDeniedError):
-            raise AIError(502, "NVIDIA rejected the API key or this model is not allowed for it.")
+            raise AIError(502, f"{provider} rejected the API key or this model is not allowed for it.")
         except openai.RateLimitError:
-            raise AIError(429, "NVIDIA rate limit reached. Wait a bit or pick a different model.")
+            raise AIError(429, f"{provider} rate limit or quota reached. Wait a bit or pick a different model.")
         except openai.APITimeoutError:
             raise AIError(504, "The model took too long to answer. Try again or pick a faster model.")
         except openai.APIConnectionError:
-            raise AIError(502, "Could not reach the NVIDIA API. Check your internet connection.")
+            raise AIError(502, f"Could not reach the {provider} API. Check your internet connection.")
         except openai.APIStatusError as exc:
-            raise AIError(502, f"NVIDIA API error ({exc.status_code}).")
+            raise AIError(502, f"{provider} API error ({exc.status_code}).")
 
         attempts += 1
         reply = response.choices[0].message.content or ""

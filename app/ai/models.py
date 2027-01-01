@@ -64,3 +64,13 @@ TASK_ADVICE = {
     "todo": "Todo cleanup is easy: a fast model is usually enough.",
     "syllabus": "Syllabi are long and nested: prefer a larger, more accurate model, even if slower.",
 }
+
+# Google Gemini Developer API. All three: about 1M tokens in, 65k out.
+GEMINI_MODELS = [
+    {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash", "speed": "medium", "accuracy": "high",
+     "best_for": ['syllabus'], "note": "Google's stable Flash model; for long or messy text."},
+    {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite", "speed": "fast", "accuracy": "medium",
+     "best_for": ["todo"], "note": "Lighter and faster; for short todo lists."},
+    {"id": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash-Lite", "speed": "fast", "accuracy": "medium",
+     "best_for": ["todo"], "note": "A second light option."},
+]

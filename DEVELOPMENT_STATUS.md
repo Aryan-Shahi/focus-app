@@ -7,13 +7,14 @@
 - Step 17: monthly grid (frontend/grid.js): ticks, goals, progress, copy last month's goals, month switching
 - Step 18: monthly dashboard (cards, ring, daily line, 12-month chart, behind list) and history API
 - Step 19: habit categories, manual order, archive/restore
+- Step 20: Google Gemini provider (OpenAI-compatible endpoint), key from .env
 
 ## Current state and features
 FastAPI + Supabase/SQLModel + vanilla JS. Folders/tasks, stopwatch/Pomodoro, basic habits,
-statistics, accounts, NVIDIA NIM todo/syllabus preview and confirm.
+statistics, accounts, NVIDIA NIM and Gemini todo/syllabus preview and confirm.
 
 ## Incomplete
- categories/order/archive, Gemini, API key settings, Auto Choose.
+ categories/order/archive, API key settings, Auto Choose.
 
 ## Known bugs / limits
 - Pomodoro break is lost when you switch pages; auto-stop happens only while Tasks is open
@@ -28,11 +29,12 @@ statistics, accounts, NVIDIA NIM todo/syllabus preview and confirm.
 
 - Category/order/archive live in habit_settings; archived habits stay in months where they have history
 
+- Model ids starting with gemini- go to Google; all others to NVIDIA. Gemini uses prompt-only JSON + Pydantic
+
 ## Testing
-32 pytest pass (SQLite, mocked AI). Menu and grid (35 habits) checked in jsdom. Not tested: real browser, Supabase, NVIDIA.
+35 pytest pass (SQLite, mocked AI). Menu and grid (35 habits) checked in jsdom. Not tested: real browser, Supabase, NVIDIA.
 
 ## Roadmap
-20 Gemini provider
 21 encrypted API key settings
 22 Auto Choose + fallback
 23 AI improvements, remaining bugs, full testing

@@ -22,6 +22,7 @@ async function api(method, url, body) {
 
 // ---------- state ----------
 let info = null;        // from /api/ai/models
+let geminiIds = null; // ids from Google, after "Refresh"
 let liveIds = null;     // ids from NVIDIA, after "Refresh"
 let plan = null;        // the editable preview
 let planKind = null;    // "todo" or "syllabus"
@@ -60,16 +61,25 @@ function fillModels() {
     const others = liveIds.filter((id) => !known.has(id));
     if (others.length) addGroup(select, "Other models on your NVIDIA account", others.map((id) => ({ value: id, text: id })));
   }
+  addGroup(select, "Google Gemini", info.gemini_models.map((m) => ({
+    value: m.id,
+    text: m.label + " (" + m.speed + ")" + (info.providers.gemini ? "" : " - no API key"),
+  })));
+  if (geminiIds) {
+    const known = new Set(info.gemini_models.map((m) => m.id));
+    const others = geminiIds.filter((id) => !known.has(id));
+    if (others.length) addGroup(select, "Other models on your Gemini key", others.map((id) => ({ value: id, text: id })));
+  }
   select.value = [...select.options].some((o) => o.value === previous) ? previous : info.default;
   showGuidance();
 }
 
 function showGuidance() {
   const id = chosenModel();
-  const m = info.models.find((x) => x.id === id);
+  const m = [...info.models, ...info.gemini_models].find((x) => x.id === id);
   $("model-info").textContent = m
     ? m.label + ": " + m.note + " Best for: " + m.best_for.join(", ") + "."
-    : "No built-in advice for this model id. It will be sent to NVIDIA as typed.";
+    : "No built-in advice for this model id. Ids starting with gemini- go to Google, others to NVIDIA.";
   const k = kind();
   const rec = info.models.find((x) => x.id === info.recommended[k]);
   $("task-advice").textContent = info.task_advice[k] + (rec ? " Suggested: " + rec.label + "." : "");
@@ -82,6 +92,13 @@ async function refreshModels() {
     fillModels();
   } catch (err) { /* alert already shown */ }
 }
+
+$("refresh-gemini").addEventListener("click", async () => {
+  try {
+    geminiIds = (await api("GET", "/api/ai/models/live/gemini")).models;
+    fillModels();
+  } catch (err) { /* alert already shown */ }
+});
 
 // ---------- destination dropdown ----------
 function flattenFolders(nodes, depth, out) {
@@ -254,7 +271,7 @@ async function confirmPlan() {
 async function init() {
   info = await api("GET", "/api/ai/models");
   if (!info.configured) {
-    $("key-warning").textContent = "NVIDIA_API_KEY is not set in your .env file, so AI requests will fail until you add it and restart the server.";
+    $("key-warning").textContent = "No AI key is set. Add NVIDIA_API_KEY or GEMINI_API_KEY to .env and restart the server.";
   }
   fillModels();
   await loadDestinations();

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session
 
 from app.ai import client as ai_client
-from app.ai.models import MODELS, RECOMMENDED, TASK_ADVICE
+from app.ai.models import GEMINI_MODELS, MODELS, RECOMMENDED, TASK_ADVICE
 from app.ai.schemas import SyllabusNode, SyllabusPlan, TodoPlan
 from app.config import settings
 from app.database import get_session
@@ -71,8 +71,11 @@ def run_ai(model: Optional[str], system: str, text: str, schema):
 @router.get("/models")
 def list_models():
     return {
-        "configured": bool(settings.nvidia_api_key),
-        "default": settings.default_ai_model,
+        "configured": bool(settings.nvidia_api_key or settings.gemini_api_key),
+        "providers": {"nvidia": bool(settings.nvidia_api_key), "gemini": bool(settings.gemini_api_key)},
+        "gemini_models": GEMINI_MODELS,
+        "default": (GEMINI_MODELS[0]["id"] if settings.gemini_api_key and not settings.nvidia_api_key
+                    else settings.default_ai_model),
         "recommended": RECOMMENDED,
         "task_advice": TASK_ADVICE,
         "models": MODELS,
@@ -90,6 +93,19 @@ def live_models():
     except openai.OpenAIError as exc:
         raise HTTPException(status_code=502, detail=f"Could not load the model list from NVIDIA: {exc}")
     return {"models": ids}
+
+
+@router.get("/models/live/gemini")
+def live_gemini_models():
+    """Asks Google which Gemini model ids your key can see."""
+    try:
+        client = ai_client.get_gemini_client()
+        ids = sorted(m.id.removeprefix("models/") for m in client.models.list())
+    except ai_client.AIError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+    except openai.OpenAIError:
+        raise HTTPException(status_code=502, detail="Could not load the model list from Gemini. Check the key.")
+    return {"models": [i for i in ids if ai_client.is_gemini(i)]}
 
 
 # ---------- previews (nothing is saved) ----------
