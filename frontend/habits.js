@@ -44,6 +44,7 @@ async function load() {
   drawStats();
   drawChart();
   drawHeatmap();
+  await loadGrid(); // monthly grid (grid.js)
 }
 
 // ---------- checklist ----------

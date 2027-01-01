@@ -21,6 +21,17 @@
     .l3 { background: #30a14e; } .l4 { background: #216e39; }
     .legend { font-size: 0.8rem; color: #666; display: flex; align-items: center; gap: 3px; }
     #chart { width: 100%; max-width: 760px; height: auto; }
+    .month { width: min(96vw, 1300px); margin-left: calc(50% - min(48vw, 650px)); }
+    #grid { overflow: auto; max-height: 70vh; }
+    #grid table { border-collapse: separate; border-spacing: 0; font-size: 0.8rem; white-space: nowrap; }
+    #grid th, #grid td { border-bottom: 1px solid #ddd; padding: 2px 3px; text-align: center; background: #fff; }
+    #grid th { position: sticky; top: 0; z-index: 1; }
+    #grid .name { position: sticky; left: 0; text-align: left; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
+    #grid th.name { z-index: 2; }
+    #grid th.now { background: #e8f5e9; }
+    #grid .behind td { background: #fff8e1; }
+    #grid input[type=number] { width: 3.2em; }
+    #grid progress { width: 70px; }
   </style>
 </head>
 <body>
@@ -33,6 +44,15 @@
 
   <h2>Checklist for <input type="date" id="day" /></h2>
   <ul id="checklist"></ul>
+
+  <section class="month">
+    <h2>Month: <span id="month-label"></span></h2>
+    <button id="month-prev">◀ Previous</button>
+    <button id="month-next">Next ▶</button>
+    <button id="copy-goals">Copy last month's goals</button>
+    <p id="month-summary"></p>
+    <div id="grid">Loading...</div>
+  </section>
 
   <h2>Stats</h2>
   <p class="stats" id="stats"></p>
@@ -47,6 +67,7 @@
     <div class="cell l3"></div><div class="cell l4"></div> More
   </div>
 
-  <script src="/habits.js"></script>
+  <script src="/grid.js?v=17"></script>
+  <script src="/habits.js?v=17"></script>
 </body>
 </html>
