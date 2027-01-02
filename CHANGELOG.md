@@ -1,4 +1,7 @@
 # Changelog
+## Step 39
+- Login and Settings: no double submit, clear network errors, duplicate sign-up handled.
+
 ## Step 38
 - AI: no double save, no hidden retry, time limit on output repair, faster AI page and saving.
 

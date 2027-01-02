@@ -61,3 +61,7 @@ Not tested: real browser, Supabase, NVIDIA.
 - Double click on "Confirm and save" sends one save (simulated browser).
 - SDK retry removed (a timed-out call waits 120 s, was up to about 240 s). A brief provider error now shows at once in manual mode.
 - 47 tests pass with mocked AI. Not checked: real NVIDIA or Gemini keys. Next: Step 39 (login, settings, session expiry).
+
+## Step 39: login and settings (awaiting your confirmation)
+- Double submit ignored, network errors shown, failed connection test no longer stuck on "Testing...".
+- 48 tests pass on SQLite. Browser behaviour not tested. Next: Step 40 (deployment readiness, launcher, final docs).

@@ -44,7 +44,14 @@ function card(p) {
   });
   const test = button("Test saved connection", async () => {
     result.textContent = "Testing...";
-    result.textContent = (await api("POST", url + "/test")).message;
+    test.disabled = true;
+    try {
+      result.textContent = (await api("POST", url + "/test")).message;
+    } catch (err) {
+      result.textContent = "The test could not be completed.";
+    } finally {
+      test.disabled = false;
+    }
   });
   const remove = button("Remove saved key", async () => {
     if (!confirm("Remove your saved " + NAMES[p.provider] + " key?")) return;

@@ -1,7 +1,21 @@
 const $ = (id) => document.getElementById(id);
 
+let sending = false;
+
 async function send(path) {
+  if (sending) return; // ignore double clicks and repeated Enter
+  sending = true;
   $("msg").textContent = "";
+  try {
+    await submit(path);
+  } catch (err) {
+    $("msg").textContent = "Could not reach the server. Check that it is running and try again.";
+  } finally {
+    sending = false;
+  }
+}
+
+async function submit(path) {
   const res = await fetch("/api/auth/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

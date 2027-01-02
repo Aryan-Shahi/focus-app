@@ -4,4 +4,5 @@
 - Copying a folder still inserts one item at a time.
 - AI: one model call can still wait 120 s, and Auto Choose can try several models.
 - Deployment: set SECRET_KEY, ENCRYPTION_KEY and COOKIE_SECURE=true on the host.
-- Not yet audited: settings and auth routers.
+- Logging out clears the browser cookie; a copied token stays valid until it expires (30 days).
+- Failed-login limits reset when the server restarts.

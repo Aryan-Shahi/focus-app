@@ -3,6 +3,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select, text
 
 from app.auth import COOKIE, MAX_AGE, hash_password, make_token, require_user, verify_password
@@ -43,7 +44,11 @@ def register(data: Credentials, response: Response, session: Session = Depends(g
     first_user = session.exec(select(User)).first() is None
     user = User(email=data.email, password_hash=hash_password(data.password))
     session.add(user)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:  # two sign-ups with one email at the same moment
+        session.rollback()
+        raise HTTPException(status_code=409, detail="That email is already registered")
     session.refresh(user)
     if first_user:  # the first account adopts everything created before accounts existed
         for table in ("nodes", "habits", "timer_sessions"):
@@ -56,12 +61,15 @@ def register(data: Credentials, response: Response, session: Session = Depends(g
 @router.post("/login")
 def login(data: Credentials, response: Response, session: Session = Depends(get_session)):
     recent = [t for t in failures.get(data.email, []) if time.time() - t < 300]
-    failures[data.email] = recent
+    if recent:
+        failures[data.email] = recent
+    else:
+        failures.pop(data.email, None)  # don't keep empty or expired entries
     if len(recent) >= 5:
         raise HTTPException(status_code=429, detail="Too many failed attempts. Wait a few minutes.")
     user = session.exec(select(User).where(User.email == data.email)).first()
     if user is None or not verify_password(data.password, user.password_hash):
-        failures[data.email].append(time.time())
+        failures.setdefault(data.email, []).append(time.time())
         raise HTTPException(status_code=401, detail="Wrong email or password")
     failures.pop(data.email, None)
     start_login(response, user)
