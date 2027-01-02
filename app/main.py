@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
@@ -19,6 +20,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Focus / Study Productivity App", lifespan=lifespan)
+
+app.add_middleware(GZipMiddleware, minimum_size=1000)  # compress larger responses
+
 
 @app.middleware("http")
 async def revalidate_pages(request, call_next):

@@ -18,8 +18,8 @@ async function api(method, url, body) {
 async function showStatus() {
   const el = document.getElementById("status");
   try {
-    const server = await (await fetch("/api/health")).json();
-    const db = await (await fetch("/api/health/db")).json();
+    const [server, db] = await Promise.all(
+      ["/api/health", "/api/health/db"].map(async (url) => (await fetch(url)).json()));
     el.textContent = "Server: " + server.status + " | Database: " + db.database;
   } catch (err) {
     el.textContent = "Server: unreachable";
@@ -71,6 +71,7 @@ function setBreak(value) {
   } catch (err) { /* ignore */ }
 }
 let finishing = false;  // true while a Pomodoro focus session is being auto-stopped
+let retryFinishAt = 0;  // after a failed auto-stop, wait before trying again
 
 function notify(title, body) {
   try { // short beep
@@ -86,19 +87,8 @@ function notify(title, body) {
   } catch (err) { /* ignore */ }
 }
 
-async function refreshRunning() {
-  const session = await api("GET", "/api/timers/current");
-  if (!session) {
-    running = null;
-  } else {
-    const node = await api("GET", "/api/nodes/" + session.node_id);
-    running = { session, title: node.title };
-  }
-  updateTimerBar();
-}
-
 async function finishPomodoro() {
-  if (finishing) return;
+  if (finishing || Date.now() < retryFinishAt) return;
   finishing = true;
   try {
     // The server caps the saved time at the planned focus length.
@@ -109,6 +99,9 @@ async function finishPomodoro() {
     setBreak(focusEnd + settings.brk * 60 * 1000);
     notify("Focus session done", "Take a " + settings.brk + " minute break.");
     await renderTree();
+  } catch (err) {
+    retryFinishAt = Date.now() + 30000; // not every second
+    await renderTree(); // the timer may already be stopped in another tab
   } finally {
     finishing = false;
   }
@@ -156,13 +149,19 @@ async function startTimer(nodeId) {
       if (window.Notification && Notification.permission === "default") Notification.requestPermission();
     } catch (err) { /* ignore */ }
   }
-  await api("POST", "/api/timers/start", { node_id: nodeId, mode: settings.mode });
-  await renderTree();
+  try {
+    await api("POST", "/api/timers/start", { node_id: nodeId, mode: settings.mode });
+  } finally {
+    await renderTree(); // also after an error, so the buttons match the server
+  }
 }
 
 async function stopTimer() {
-  await api("POST", "/api/timers/stop");
-  await renderTree();
+  try {
+    await api("POST", "/api/timers/stop");
+  } finally {
+    await renderTree(); // also after an error, so the buttons match the server
+  }
 }
 
 // ---------- collapsed folders (remembered in this browser) ----------
@@ -328,9 +327,25 @@ function drawTree() {
   }
 }
 
+function findNode(nodes, id) {
+  for (const node of nodes) {
+    const found = node.id === id ? node : findNode(node.children, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+let treeRequest = 0;
 async function renderTree() {
-  await refreshRunning(); // so the buttons know whether a timer is running
-  treeData = await api("GET", "/api/tree");
+  const request = ++treeRequest;
+  const [session, tree] = await Promise.all([
+    api("GET", "/api/timers/current"), api("GET", "/api/tree"),
+  ]);
+  if (request !== treeRequest) return; // a newer refresh is on its way
+  treeData = tree;
+  const node = session && findNode(tree, session.node_id);
+  running = session ? { session, title: node ? node.title : "" } : null;
+  updateTimerBar();
   drawTree();
 }
 

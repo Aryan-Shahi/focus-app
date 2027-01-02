@@ -41,3 +41,9 @@ Not tested: real browser, Supabase, NVIDIA.
 
 ## Roadmap
 24 visual redesign
+
+## Step 35: Tasks page speed and Pomodoro retry fix (awaiting your confirmation)
+- Tasks refresh: 3 sequential requests -> 2 parallel. Responses over 1 KB are compressed.
+- Fixed: a failed Pomodoro auto-stop retried every second; failed Start/Stop left stale buttons.
+- Tests: 43 pass on SQLite. Refresh and retry checked with a stubbed browser. Not checked: real browser, Supabase.
+- Next: Step 36 (habit ticks).
