@@ -1,4 +1,9 @@
 # Changelog
+## Step 42
+- Settings: versioned JSON backup (no passwords, keys or undo history), six CSV exports.
+- Restore with validation: add as copies, or replace (typed confirmation, safety download first).
+- Single-account `scripts/backup.py` files can be restored too.
+
 ## Step 41
 - Tasks have a deadline, optional time, priority, estimate and notes (More > Details), shown on the row.
 - Completion time is recorded from now on.

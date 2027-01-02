@@ -14,9 +14,33 @@
   <link rel="stylesheet" href="/app.css?v=33" />
 </head>
 <body>
-  <h1>API settings</h1>
+  <h1>Settings</h1>
   <nav></nav>
+  <h2>AI providers</h2>
   <div id="providers">Loading...</div>
+
+  <h2>Backup and export</h2>
+  <p class="meta">A backup holds folders, tasks, timer history, habits and preferences. It never holds passwords or API keys. Keep it private.</p>
+  <button id="backup-download">Download backup (JSON)</button>
+  <p class="meta">Spreadsheet files (CSV, cannot be restored):</p>
+  <button data-csv="tasks">Tasks and folders</button>
+  <button data-csv="sessions">Timer history</button>
+  <button data-csv="statistics">Daily statistics</button>
+  <button data-csv="habits">Habits</button>
+  <button data-csv="habit_history">Habit history</button>
+  <button data-csv="habit_goals">Habit goals</button>
+
+  <h2>Restore a backup</h2>
+  <input type="file" id="restore-file" accept=".json,application/json" aria-label="Backup file" />
+  <select id="restore-mode" aria-label="Restore mode">
+    <option value="add">Add as copies (keeps current data)</option>
+    <option value="replace">Replace all current data</option>
+  </select>
+  <p id="confirm-box" class="warn" hidden>This deletes your current tasks, habits and history. A safety backup downloads first.
+    <label>Type REPLACE to confirm <input id="restore-confirm" autocomplete="off" /></label></p>
+  <button id="restore" disabled>Restore</button>
+  <p id="backup-result" role="status"></p>
   <script src="/settings.js?v=39"></script>
+  <script src="/backup.js?v=42"></script>
 </body>
 </html>

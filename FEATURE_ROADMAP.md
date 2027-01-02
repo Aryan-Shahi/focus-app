@@ -2,9 +2,9 @@
 
 | Step | Work | Needs | State |
 |---|---|---|---|
-| 41 | Migrations, deadline/priority/estimate/notes/completion time, action layer, history + undo API | - | delivered, awaiting confirmation |
-| 42 | Backup download, CSV export, validated restore (new tables must join it) | 41 | next |
-| 43 | Estimated vs actual: difference, percent, history, similar tasks | 41 | |
+| 41 | Migrations, deadline/priority/estimate/notes/completion time, action layer, history + undo API | - | done (owner moved on) |
+| 42 | Backup download, CSV export, validated restore (new tables must join it) | 41 | delivered, awaiting confirmation |
+| 43 | Estimated vs actual: difference, percent, history, similar tasks | 41 | next |
 | 44 | Quick Capture inbox with shortcut; convert to task | 41 | |
 | 45 | Calendar day/week: time blocks, breaks, planned sessions | 41 | |
 | 46 | Calendar month, drag-and-drop, rescheduling | 45 | |

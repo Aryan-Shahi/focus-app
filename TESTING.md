@@ -5,6 +5,15 @@
   actions and undo work, step 40 code still runs afterwards); Chromium at 1200px and 390px.
 - Not checked: Supabase, Windows, real phones, real AI keys.
 
+## Step 42
+62 tests pass. Replace and add restores also checked on PostgreSQL 16, your three script backups pass
+validation, and the Settings page was used in Chromium at 390px. Not checked: Supabase, Windows.
+
+1. Settings > Download backup. Open it: your items are there, no keys.
+2. Download each CSV and open one in a spreadsheet.
+3. Choose the backup, "Add as copies", Restore: a "Restored <date>" folder appears; delete it and any "(restored)" habits.
+4. Optional: "Replace all", type REPLACE. A safety file downloads and your data looks the same.
+
 ## Manual checks after step 41
 1. Your tasks, ticks and times look the same as before.
 2. Tasks > More > Details: set a past deadline, priority, estimate, notes; labels appear.

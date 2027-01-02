@@ -3,7 +3,9 @@
 - Move, copy, delete, reorder, folders, habits, timers and AI saves are not actions yet (no history or undo).
 - `action_log` is never trimmed.
 - Supabase: confirm row-level security is on for every table (STEP-41.md).
-- `backup-*.json` files contain password hashes; keep them private. No restore yet (step 42).
+- `scripts/backup.py` files contain password hashes; prefer the Settings download.
+- Restore limit 10 MB. Action (undo) history is not backed up, and "replace" clears it.
+- Restoring "as copies" twice creates two copies.
 - Habit page redraws fully after saving; Statistics summary loads every session.
 - Copying a folder inserts one item at a time.
 - AI: one model call can wait 120 s, and Auto Choose can try several models.

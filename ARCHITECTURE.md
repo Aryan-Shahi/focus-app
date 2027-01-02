@@ -10,6 +10,11 @@
 New tables: a model (created at startup). Changed tables: a numbered, additive, repeatable function in
 `app/migrations.py`. On PostgreSQL call `protect()` for new tables (row-level security).
 
+## Backup
+`app/backup.py`, format `focus-app-backup` version 1. Every table is listed in `INCLUDED` or `EXCLUDED`.
+A new included table needs a row schema, export, restore, erase and CSV if useful; a new column needs a
+field in the row schema (with a default, so older files still load). Bump VERSION only for breaking changes.
+
 ## Actions (the future agent's only way to change data)
 `app/actions/`: name + Pydantic schema + handler + undo. `run()` validates, executes and writes
 `action_log` in one transaction. Ownership comes from the session. No raw SQL from callers.

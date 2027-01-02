@@ -7,10 +7,11 @@ Read with ARCHITECTURE.md, FEATURE_ROADMAP.md, KNOWN_ISSUES.md, TESTING.md. PRD.
 - Steps 24-34: visual redesign (DESIGN_SYSTEM.md).
 - Steps 35-40 (Phase 1): speed, reliability, login fixes, pinned versions, start.bat.
   The owner's confirmation was never recorded here.
-- Step 41 (Phase 2): see CHANGELOG.md. **Awaiting confirmation.**
+- Step 41: task details, migrations, actions (owner moved on).
+- Step 42: backup, export, restore. **Awaiting confirmation.**
 
 ## Next
-Step 42: backup, export and restore.
+Step 43: estimated vs actual time.
 
 ## Working rules
 One step at a time; deliver changed files as a ZIP with STEP-N.md; wait for confirmation;
