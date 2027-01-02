@@ -62,6 +62,7 @@ function drawChecklist() {
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = doneIds.has(habit.id);
+    box.setAttribute("aria-label", "Done: " + habit.name);
     box.addEventListener("change", async () => {
       await api("PUT", "/api/habits/" + habit.id + "/logs/" + selected, { done: box.checked });
       await load(); // graph and heatmap update right away
@@ -103,11 +104,18 @@ function drawChecklist() {
     }
     category.addEventListener("change", () => act("PATCH", "/settings", { category: category.value }));
 
-    li.append(rename, del,
-      button("▲", () => act("POST", "/reorder", { direction: "up" })),
-      button("▼", () => act("POST", "/reorder", { direction: "down" })),
+    const more = document.createElement("details");
+    more.className = "more";
+    const summary = document.createElement("summary");
+    summary.textContent = "More";
+    summary.setAttribute("aria-label", "More actions for " + habit.name);
+    more.append(summary, category,
+      button("Up", () => act("POST", "/reorder", { direction: "up" })),
+      button("Down", () => act("POST", "/reorder", { direction: "down" })),
+      rename,
       button("Archive", () => act("PATCH", "/settings", { archived: true })),
-      category);
+      del);
+    li.append(more);
     ul.appendChild(li);
   }
 }

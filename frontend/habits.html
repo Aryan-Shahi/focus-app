@@ -36,23 +36,25 @@
     .card { border: 1px solid #ddd; border-radius: 6px; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
     .card b { display: block; font-size: 1.15rem; }
   </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" />
+  <link rel="stylesheet" href="/app.css?v=30" />
 </head>
 <body>
   <h1>Habits</h1>
   <nav></nav>
 
   <h2>Add a habit</h2>
-  <input id="new-habit" placeholder="e.g. Read 20 minutes" />
+  <input id="new-habit" aria-label="Habit name" placeholder="e.g. Read 20 minutes" />
   <button id="add-habit">Add</button>
 
-  <h2>Checklist for <input type="date" id="day" /></h2>
+  <h2>Checklist for <input type="date" id="day" aria-label="Checklist date" /></h2>
   <ul id="checklist"></ul>
   <details id="archived-box" hidden><summary>Archived habits</summary><ul id="archived"></ul></details>
 
   <section class="month">
     <h2>Month: <span id="month-label"></span></h2>
-    <button id="month-prev">◀ Previous</button>
-    <button id="month-next">Next ▶</button>
+    <button id="month-prev">Previous</button>
+    <button id="month-next">Next</button>
     <button id="copy-goals">Copy last month's goals</button>
     <p id="month-summary"></p>
     <div id="grid">Loading...</div>
@@ -63,16 +65,16 @@
     <svg id="ring" viewBox="0 0 120 120" width="140" height="140"></svg>
     <p id="behind-list"></p>
     <h4>Completions per day</h4>
-    <svg id="month-daily" viewBox="0 0 760 155" width="100%"></svg>
+    <div class="chart-box"><svg id="month-daily" viewBox="0 0 760 155" width="100%"></svg></div>
     <h4>Last 12 months (completions and goal progress)</h4>
-    <svg id="month-history" viewBox="0 0 760 160" width="100%"></svg>
+    <div class="chart-box"><svg id="month-history" viewBox="0 0 760 160" width="100%"></svg></div>
   </section>
 
   <h2>Stats</h2>
   <p class="stats" id="stats"></p>
 
   <h2>Habits completed per day (last 30 days)</h2>
-  <svg id="chart" viewBox="0 0 760 200"></svg>
+  <div class="chart-box"><svg id="chart" viewBox="0 0 760 200"></svg></div>
 
   <h2>Last 6 months</h2>
   <div id="heatmap"></div>
@@ -82,7 +84,7 @@
   </div>
 
   <script src="/dashboard.js?v=19"></script>
-  <script src="/grid.js?v=19"></script>
-  <script src="/habits.js?v=19"></script>
+  <script src="/grid.js?v=29"></script>
+  <script src="/habits.js?v=34"></script>
 </body>
 </html>

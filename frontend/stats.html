@@ -20,6 +20,8 @@
     td { border-bottom: 1px solid #eee; }
     .meta { color: #666; font-size: 0.85rem; margin-left: 0.4rem; }
   </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" />
+  <link rel="stylesheet" href="/app.css?v=31" />
 </head>
 <body>
   <h1>Statistics</h1>
@@ -27,15 +29,15 @@
 
   <div id="cards"></div>
 
-  <h2>Per day (last <select id="days"><option>14</option><option selected>30</option><option>90</option></select> days)</h2>
-  <svg id="chart-daily" viewBox="0 0 760 200"></svg>
+  <h2>Per day (last <select id="days" aria-label="Number of days"><option>14</option><option selected>30</option><option>90</option></select> days)</h2>
+  <div class="chart-box"><svg id="chart-daily" viewBox="0 0 760 200"></svg></div>
   <h2>Per week (last 12 weeks, Monday start)</h2>
-  <svg id="chart-weekly" viewBox="0 0 760 200"></svg>
+  <div class="chart-box"><svg id="chart-weekly" viewBox="0 0 760 200"></svg></div>
   <h2>Per month (last 12 months)</h2>
-  <svg id="chart-monthly" viewBox="0 0 760 200"></svg>
+  <div class="chart-box"><svg id="chart-monthly" viewBox="0 0 760 200"></svg></div>
 
   <h2>Time per folder and task</h2>
-  <select id="period">
+  <select id="period" aria-label="Time period">
     <option value="day">Today</option>
     <option value="week" selected>This week</option>
     <option value="month">This month</option>
@@ -49,25 +51,25 @@
   <div id="detail" style="display:none; border:1px solid #ddd; border-radius:6px; padding:0.6rem; margin-top:1rem;">
     <h3 id="detail-title"></h3>
     <p class="meta" id="detail-meta"></p>
-    <svg id="chart-node" viewBox="0 0 760 200"></svg>
+    <div class="chart-box"><svg id="chart-node" viewBox="0 0 760 200"></svg></div>
   </div>
 
   <h2>Recent sessions</h2>
   <p class="meta">Forgot to stop a timer? Delete the session and the totals are corrected.</p>
-  <table id="recent" cellpadding="4"></table>
+  <div class="table-box"><table id="recent" cellpadding="4"></table></div>
 
   <h2>Add a session by hand</h2>
   <p class="meta">For work you forgot to track. Times are in your local time.</p>
-  <select id="manual-node"></select>
-  <input type="date" id="manual-day" />
-  <input type="time" id="manual-start" value="09:00" />
-  <input type="number" id="manual-minutes" min="1" max="1440" value="30" style="width:5em" /> min
+  <select id="manual-node" aria-label="Task"></select>
+  <input type="date" id="manual-day" aria-label="Date" />
+  <input type="time" id="manual-start" aria-label="Start time" value="09:00" />
+  <input type="number" id="manual-minutes" aria-label="Minutes" min="1" max="1440" value="30" style="width:5em" /> min
   <button id="manual-add">Add session</button>
 
   <h2>Maintenance</h2>
   <button id="recompute">Rebuild stored task totals from sessions</button>
   <span class="meta" id="recompute-msg"></span>
 
-  <script src="/stats.js"></script>
+  <script src="/stats.js?v=31"></script>
 </body>
 </html>

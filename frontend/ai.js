@@ -225,7 +225,7 @@ function renderPreview() {
   box.innerHTML = "";
   if (!plan) return;
   const heading = document.createElement("h2");
-  heading.textContent = "3. Is this what you meant? Edit anything, then save.";
+  heading.textContent = "Check the preview, edit anything, then save";
   box.appendChild(heading);
   if (planKind === "todo") renderTodo(box);
   else renderSyllabus(box);

@@ -226,7 +226,7 @@ function buildList(nodes) {
     // collapse toggle for anything that can hold children
     if (!isTask) {
       const isCollapsed = collapsed.has(node.id);
-      row.appendChild(makeButton(isCollapsed ? "\u25B8" : "\u25BE", () => {
+      row.appendChild(makeButton(isCollapsed ? "Show" : "Hide", () => {
         if (collapsed.has(node.id)) collapsed.delete(node.id);
         else collapsed.add(node.id);
         saveCollapsed();
@@ -239,6 +239,7 @@ function buildList(nodes) {
       const box = document.createElement("input");
       box.type = "checkbox";
       box.checked = node.is_done;
+      box.setAttribute("aria-label", "Done: " + node.title);
       box.addEventListener("change", async () => {
         await api("PATCH", "/api/nodes/" + node.id, { is_done: box.checked });
         await renderTree();
@@ -247,7 +248,7 @@ function buildList(nodes) {
     }
 
     const label = document.createElement("span");
-    const icon = node.node_type === "folder" ? " \uD83D\uDCC1 " : " ";
+    const icon = node.node_type === "folder" ? " Folder: " : " ";
     label.textContent = icon + node.title;
     if (node.is_done) label.className = "done";
     row.appendChild(label);
@@ -256,16 +257,16 @@ function buildList(nodes) {
     if (node.total_seconds > 0) {
       const time = document.createElement("span");
       time.className = "time";
-      time.textContent = "\u23F1 " + formatDuration(node.total_seconds);
+      time.textContent = "Time " + formatDuration(node.total_seconds);
       row.appendChild(time);
     }
 
     if (isTask || node.node_type === "unit") {
       const isRunningHere = running && running.session.node_id === node.id;
       if (isRunningHere) {
-        row.appendChild(makeButton("\u25A0 Stop", stopTimer));
+        row.appendChild(makeButton("Stop", stopTimer));
       } else {
-        const play = makeButton("\u25B6 Start", () => startTimer(node.id));
+        const play = makeButton("Start", () => startTimer(node.id));
         play.disabled = running !== null; // only one timer at a time
         row.appendChild(play);
       }
@@ -275,7 +276,7 @@ function buildList(nodes) {
       row.appendChild(makeButton("+ Task", () => addNode(prompt("Task name?"), "task", node.id)));
     }
 
-    for (const [label, direction] of [["\u25B2", "up"], ["\u25BC", "down"]]) {
+    for (const [label, direction] of [["Up", "up"], ["Down", "down"]]) {
       row.appendChild(makeButton(label, async () => {
         await api("POST", "/api/nodes/" + node.id + "/reorder", { direction });
         await renderTree();
@@ -295,6 +296,17 @@ function buildList(nodes) {
       await api("DELETE", "/api/nodes/" + node.id);
       await renderTree();
     }));
+
+    // occasional actions sit behind "More" so rows stay easy to scan
+    const more = document.createElement("details");
+    more.className = "more";
+    const summary = document.createElement("summary");
+    summary.textContent = "More";
+    summary.setAttribute("aria-label", "More actions for " + node.title);
+    more.appendChild(summary);
+    const extra = ["Up", "Down", "Rename", "Move", "Copy", "Delete"];
+    more.append(...[...row.querySelectorAll("button")].filter((btn) => extra.includes(btn.textContent)));
+    row.appendChild(more);
 
     li.appendChild(row);
     if (!isTask && node.items_total > 0) li.appendChild(makeProgress(node));

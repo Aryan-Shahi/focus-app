@@ -40,6 +40,7 @@ function drawGrid(v) {
     const th = el("th", d);
     th.append(el("br"), "MTWTFSS"[(v.first_weekday + d - 1) % 7]);
     if (key + "-" + String(d).padStart(2, "0") === today) th.className = "now";
+    if ((v.first_weekday + d - 1) % 7 === 5) th.classList.add("sat");
     head.append(th);
   }
   for (const title of ["Progress", "Done", "Left", "Streak", "Best"]) head.append(el("th", title));
@@ -68,7 +69,9 @@ function drawGrid(v) {
       box.setAttribute("aria-label", h.name + " " + date);
       box.addEventListener("change", () =>
         saveAndReload("/api/habits/" + h.id + "/logs/" + date, { done: box.checked }));
-      row.insertCell().append(box);
+      const tick = row.insertCell();
+      if ((v.first_weekday + d - 1) % 7 === 5) tick.className = "sat";
+      tick.append(box);
     }
 
     const cell = row.insertCell();

@@ -26,21 +26,23 @@
     dialog { border: 1px solid #aaa; border-radius: 6px; padding: 1rem; }
     dialog select { min-width: 250px; }
   </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" />
+  <link rel="stylesheet" href="/app.css?v=27" />
 </head>
 <body>
-  <h1>Focus / Study Productivity App</h1>
+  <h1>Tasks</h1>
   <nav></nav>
   <p id="status">Server: checking... | Database: checking...</p>
 
   <div id="timer-settings">
     Timer mode:
-    <select id="timer-mode">
+    <select id="timer-mode" aria-label="Timer mode">
       <option value="stopwatch">Stopwatch</option>
       <option value="pomodoro">Pomodoro</option>
     </select>
     <span id="pomodoro-settings">
-      Focus <input type="number" id="focus-min" min="0.1" step="any" /> min
-      Break <input type="number" id="break-min" min="0.1" step="any" /> min
+      Focus <input type="number" id="focus-min" aria-label="Focus minutes" min="0.1" step="any" /> min
+      Break <input type="number" id="break-min" aria-label="Break minutes" min="0.1" step="any" /> min
     </span>
   </div>
 
@@ -55,8 +57,8 @@
   </div>
 
   <h2>Add to top level</h2>
-  <input id="new-title" placeholder="Title" />
-  <select id="new-type">
+  <input id="new-title" aria-label="Title" placeholder="Title" />
+  <select id="new-type" aria-label="Item type">
     <option value="folder">Folder</option>
     <option value="task">Task</option>
   </select>
@@ -67,13 +69,13 @@
 
   <dialog id="dest-dialog">
     <p id="dest-heading"></p>
-    <select id="dest-select"></select>
+    <select id="dest-select" aria-label="Destination folder"></select>
     <p>
       <button id="dest-confirm">Confirm</button>
       <button id="dest-cancel">Cancel</button>
     </p>
   </dialog>
 
-  <script src="/app.js?v=23"></script>
+  <script src="/app.js?v=34"></script>
 </body>
 </html>

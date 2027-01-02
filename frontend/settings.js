@@ -28,6 +28,8 @@ function card(p) {
   for (const id of new Set(["", ...p.models, p.model])) {
     model.add(new Option(id || "App default model", id, false, id === p.model));
   }
+  key.setAttribute("aria-label", NAMES[p.provider] + " API key");
+  model.setAttribute("aria-label", NAMES[p.provider] + " model");
   const byDefault = make("input", { type: "checkbox", checked: p.is_default });
   const label = make("label", {});
   label.append(byDefault, " Use this provider by default");

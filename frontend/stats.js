@@ -94,7 +94,7 @@ function buildList(nodes, parentSeconds) {
   for (const n of nodes) {
     const li = document.createElement("li");
     const pct = parentSeconds ? Math.round((100 * n.seconds) / parentSeconds) : 0;
-    const icon = n.node_type === "folder" ? "\uD83D\uDCC1 " : "";
+    const icon = n.node_type === "folder" ? "Folder: " : "";
     const name = document.createElement("span");
     name.className = "link";
     name.textContent = icon + n.title;
@@ -198,7 +198,7 @@ async function loadManualForm() {
       const opt = document.createElement("option");
       opt.value = String(n.id);
       opt.disabled = n.node_type === "folder";
-      opt.textContent = "\u00A0\u00A0".repeat(depth) + (n.node_type === "folder" ? "\uD83D\uDCC1 " : "") + n.title;
+      opt.textContent = "\u00A0\u00A0".repeat(depth) + (n.node_type === "folder" ? "Folder: " : "") + n.title;
       select.appendChild(opt);
       walk(n.children, depth + 1);
     }

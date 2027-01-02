@@ -17,3 +17,7 @@ venv/
 
 backup-*.json
 .encryption_key
+
+# Step delivery archives
+focus-step-*/
+focus-app-final-step-*/
