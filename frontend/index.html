@@ -27,7 +27,7 @@
     dialog select { min-width: 250px; }
   </style>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" />
-  <link rel="stylesheet" href="/app.css?v=27" />
+  <link rel="stylesheet" href="/app.css?v=41" />
 </head>
 <body>
   <h1>Tasks</h1>
@@ -76,6 +76,26 @@
     </p>
   </dialog>
 
-  <script src="/app.js?v=35"></script>
+  <dialog id="details-dialog" aria-labelledby="details-heading">
+    <h3 id="details-heading"></h3>
+    <label>Deadline date <input type="date" id="details-date" /></label>
+    <label>Deadline time (optional) <input type="time" id="details-time" /></label>
+    <label>Priority
+      <select id="details-priority">
+        <option value="0">None</option><option value="1">Low</option>
+        <option value="2">Medium</option><option value="3">High</option>
+      </select>
+    </label>
+    <label>Estimate (minutes) <input type="number" id="details-estimate" min="1" max="100000" step="1" /></label>
+    <label>Notes <textarea id="details-notes" rows="4" maxlength="5000"></textarea></label>
+    <p id="details-error" class="warn" role="alert"></p>
+    <p>
+      <button id="details-save">Save</button>
+      <button id="details-cancel">Cancel</button>
+    </p>
+  </dialog>
+
+  <script src="/task-details.js?v=41"></script>
+  <script src="/app.js?v=41"></script>
 </body>
 </html>

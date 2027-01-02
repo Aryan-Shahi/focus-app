@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -51,6 +51,15 @@ class Node(SQLModel, table=True):
     is_done: bool = False
     position: int = 0  # order among siblings
     total_seconds: int = 0  # cached roll-up; timer_sessions is the source of truth
+    priority: int = Field(default=0, sa_column_kwargs={"server_default": "0"})  # 0 none .. 3 high
+    # The deadline, in the user's own wall-clock time. Planned working time is stored separately.
+    due_date: Optional[date] = Field(default=None, index=True)
+    due_time: Optional[str] = Field(default=None, max_length=5)  # "HH:MM", optional
+    estimate_minutes: Optional[int] = None
+    notes: str = Field(default="", sa_column=Column(Text, nullable=False, server_default=""))
+    completed_at: Optional[datetime] = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )  # empty for items completed before Step 41
     created_at: datetime = Field(
         default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
     )
@@ -153,3 +162,35 @@ class ApiCredential(SQLModel, table=True):
     encrypted_key: Optional[str] = None
     model: str = ""
     is_default: bool = False
+
+
+class ActionLog(SQLModel, table=True):
+    """What was changed through an action, by whom, and enough to undo it."""
+
+    __tablename__ = "action_log"
+
+    user_id: Optional[int] = owner_column()
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    action: str
+    source: str = "ui"  # "ui" now; "agent" in Phase 3
+    target_id: Optional[int] = None  # no foreign key: history outlives the item
+    params: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    before: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    after: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(
+        default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
+    undone_at: Optional[datetime] = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
+
+
+class SchemaMigration(SQLModel, table=True):
+    """Which upgrades in app/migrations.py have run."""
+
+    __tablename__ = "schema_migrations"
+
+    version: int = Field(primary_key=True)
+    name: str
+    applied_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))

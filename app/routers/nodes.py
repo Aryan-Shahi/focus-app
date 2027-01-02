@@ -54,7 +54,7 @@ def check_destination(session: Session, node: Node, parent_id: Optional[int]) ->
 
 
 def copy_subtree(session: Session, source: Node, parent_id: Optional[int], title: str) -> Node:
-    """Copies a node and everything inside it. Progress and time are not copied."""
+    """Copies a node and everything inside it. Progress, time and deadlines are not copied."""
     position = next_position(session, parent_id)
     # Read the whole tree once, before adding anything, instead of once per folder.
     children_of = defaultdict(list)
@@ -62,7 +62,8 @@ def copy_subtree(session: Session, source: Node, parent_id: Optional[int], title
         children_of[node.parent_id].append(node)
 
     def copy(node: Node, parent_id: Optional[int], title: str, position: int) -> Node:
-        new_node = Node(title=title, node_type=node.node_type, parent_id=parent_id, position=position)
+        new_node = Node(title=title, node_type=node.node_type, parent_id=parent_id, position=position,
+                        priority=node.priority, estimate_minutes=node.estimate_minutes, notes=node.notes)
         session.add(new_node)
         session.flush()  # gives new_node an id
         for index, child in enumerate(children_of.get(node.id, [])):
@@ -74,6 +75,10 @@ def copy_subtree(session: Session, source: Node, parent_id: Optional[int], title
 
 @router.post("", response_model=Node, status_code=201)
 def create_node(data: NodeCreate, session: Session = Depends(get_session)):
+    from app import actions
+
+    if data.node_type == "task" and data.title.strip():  # recorded in the action history
+        return actions.run(session, "create_task", {"title": data.title, "parent_id": data.parent_id})
     if data.parent_id is not None:
         parent = get_node_or_404(session, data.parent_id)
         if parent.node_type == "task":
@@ -106,7 +111,14 @@ def get_node(node_id: int, session: Session = Depends(get_session)):
 @router.patch("/{node_id}", response_model=Node)
 def update_node(node_id: int, data: NodeUpdate, session: Session = Depends(get_session)):
     node = get_node_or_404(session, node_id)
-    changes = data.model_dump(exclude_unset=True)
+    changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    from app import actions
+
+    if node.node_type in ("task", "unit"):  # through actions: history and completion time
+        if changes.get("title", "").strip():
+            actions.run(session, "update_task", {"task_id": node.id, "title": changes.pop("title")})
+        if changes.get("is_done") is not None:
+            actions.run(session, "complete_task", {"task_id": node.id, "done": changes.pop("is_done")})
     for field, value in changes.items():
         setattr(node, field, value)
     session.add(node)

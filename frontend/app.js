@@ -252,6 +252,8 @@ function buildList(nodes) {
     if (node.is_done) label.className = "done";
     row.appendChild(label);
 
+    if (isTask || node.node_type === "unit") row.append(...taskBadges(node));
+
     // time: a task shows its own time, a folder shows everything inside it
     if (node.total_seconds > 0) {
       const time = document.createElement("span");
@@ -287,6 +289,9 @@ function buildList(nodes) {
       await api("PATCH", "/api/nodes/" + node.id, { title });
       await renderTree();
     }));
+    if (isTask || node.node_type === "unit") {
+      row.appendChild(makeButton("Details", () => openDetails(node)));
+    }
     row.appendChild(makeButton("Move", () => openDestDialog(node, "move")));
     row.appendChild(makeButton("Copy", () => openDestDialog(node, "copy")));
     row.appendChild(makeButton("Delete", async () => {
@@ -303,7 +308,7 @@ function buildList(nodes) {
     summary.textContent = "More";
     summary.setAttribute("aria-label", "More actions for " + node.title);
     more.appendChild(summary);
-    const extra = ["Up", "Down", "Rename", "Move", "Copy", "Delete"];
+    const extra = ["Details", "Up", "Down", "Rename", "Move", "Copy", "Delete"];
     more.append(...[...row.querySelectorAll("button")].filter((btn) => extra.includes(btn.textContent)));
     row.appendChild(more);
 

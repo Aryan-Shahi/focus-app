@@ -1,6 +1,7 @@
 from sqlalchemy import inspect
 from sqlmodel import Session, SQLModel, create_engine, text
 
+from app import migrations
 from app.config import settings
 
 # The engine is only created if DATABASE_URL is set, so the app can still
@@ -50,6 +51,7 @@ def create_db_and_tables():
                     "ON timer_sessions (user_id) WHERE ended_at IS NULL"
                 )
             )
+            migrations.run(conn)
     except Exception as exc:
         setup_failed = True
         print(f"WARNING: could not set up the database: {exc}")

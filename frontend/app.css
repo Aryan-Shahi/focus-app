@@ -112,8 +112,8 @@ input[type=password] { width: 100%; max-width: 26rem; }
 
 /* task rows: title takes the space, actions line up on the right */
 #tree .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-#tree .row > span:not(.time) { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
-#tree .row:has(> button:first-child) > span:not(.time) { font-weight: 600; }
+#tree .row > span:not(.time):not(.badge) { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+#tree .row:has(> button:first-child) > span:not(.time):not(.badge) { font-weight: 600; }
 #tree .row button { margin: 0; font-size: 13px; padding: 3px 9px; }
 #tree .row > button:first-child { min-width: 52px; }
 #tree .time { margin: 0 6px 0 0; font-size: 13px; }
@@ -197,3 +197,15 @@ body:not(:has(nav)) > * { max-width: 360px; margin-left: auto; margin-right: aut
 body:not(:has(nav)) h1 { border-bottom: 3px solid var(--accent); padding-bottom: 10px; }
 body:not(:has(nav)) label { display: block; }
 body:not(:has(nav)) input { display: block; width: 100%; margin: 4px 0 14px; padding: 8px 10px; }
+
+/* task details (Step 41) */
+.badge { display: inline-block; margin-left: 0; padding: 0 6px; font-size: 12px; color: var(--text-2);
+  border: 1px solid var(--line); border-radius: var(--radius); }
+.badge.high { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-bg); }
+.badge.overdue { color: var(--error); border-color: var(--error); }
+#details-dialog { width: min(360px, calc(100vw - 32px)); box-sizing: border-box; }
+#details-dialog h3 { margin: 0 0 10px; overflow-wrap: anywhere; }
+#details-dialog label { display: block; margin: 8px 0; color: var(--text-2); }
+#details-dialog label > * { display: block; width: 100%; box-sizing: border-box; margin-top: 2px; }
+#details-save { background: var(--accent); border-color: var(--accent); color: #fff; }
+#details-save:hover:not(:disabled) { background: var(--accent-hover); }

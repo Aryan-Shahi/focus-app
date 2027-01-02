@@ -1,4 +1,10 @@
 # Changelog
+## Step 41
+- Tasks have a deadline, optional time, priority, estimate and notes (More > Details), shown on the row.
+- Completion time is recorded from now on.
+- Automatic numbered database upgrades; new `action_log` and `schema_migrations` tables.
+- Backend actions with validation, history and undo. Copies keep priority, estimate and notes, not deadlines.
+
 ## Step 40
 - Pinned dependencies and Python version, Windows launcher, deployment notes.
 

@@ -1,5 +1,23 @@
 # Architecture
 - `frontend/`: plain HTML and JS, served by FastAPI. `auth.js` loads first (login redirect, menu, error toasts).
+  `task-details.js` (deadline/priority/estimate/notes) loads before `app.js`.
 - `app/main.py`: app setup. Routers in `app/routers/`.
-- Data: SQLModel on Supabase Postgres. `tenancy.py` filters rows by user. `timer_sessions` is the source of truth for time.
+- Data: SQLModel on Supabase Postgres. `tenancy.py` filters rows by user (add every new owned table there).
+  `timer_sessions` is the source of truth for time.
 - AI: `app/ai/` calls NVIDIA and Gemini; `auto.py` picks models and fallbacks without an extra AI call.
+
+## Schema changes
+New tables: a model (created at startup). Changed tables: a numbered, additive, repeatable function in
+`app/migrations.py`. On PostgreSQL call `protect()` for new tables (row-level security).
+
+## Actions (the future agent's only way to change data)
+`app/actions/`: name + Pydantic schema + handler + undo. `run()` validates, executes and writes
+`action_log` in one transaction. Ownership comes from the session. No raw SQL from callers.
+- `GET /api/actions` (names and input schemas), `POST /api/actions/{name}`
+- `GET /api/actions/history`, `POST /api/actions/history/{id}/undo` (refused if the item changed since)
+- Now: create_task, update_task, complete_task. Task create/rename/tick routes use them too.
+- Each later feature adds its actions. Destructive actions must require confirmation when added.
+
+## Task fields
+`due_date` + optional `due_time` are the deadline in local wall-clock time. Calendar blocks (step 45)
+must be a separate table so scheduling never changes a deadline. `priority` 0-3. `completed_at` is UTC.

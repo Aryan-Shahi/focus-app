@@ -1,8 +1,12 @@
-# Known issues (from code reading)
-- Habit page still redraws fully after saving (once per burst of ticks).
-- The Statistics summary still loads every session (needed for all-time totals and streaks).
-- Copying a folder still inserts one item at a time.
-- AI: one model call can still wait 120 s, and Auto Choose can try several models.
+# Known issues
+- `completed_at` is empty for tasks ticked before step 41; reports must not guess it.
+- Move, copy, delete, reorder, folders, habits, timers and AI saves are not actions yet (no history or undo).
+- `action_log` is never trimmed.
+- Supabase: confirm row-level security is on for every table (STEP-41.md).
+- `backup-*.json` files contain password hashes; keep them private. No restore yet (step 42).
+- Habit page redraws fully after saving; Statistics summary loads every session.
+- Copying a folder inserts one item at a time.
+- AI: one model call can wait 120 s, and Auto Choose can try several models.
 - Deployment: set SECRET_KEY, ENCRYPTION_KEY and COOKIE_SECURE=true on the host.
-- Logging out clears the browser cookie; a copied token stays valid until it expires (30 days).
-- Failed-login limits reset when the server restarts.
+- Logout clears the cookie only; a copied token stays valid until it expires (30 days).
+- Failed-login limits reset on server restart. Pomodoro auto-stop needs the Tasks page open.
