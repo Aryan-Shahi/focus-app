@@ -176,3 +176,13 @@ Tests use a throwaway SQLite database and mocked AI providers, never your real d
 - Pomodoro auto-stop only runs while the Tasks page is open (saved time is still capped at the focus length).
 - There is no password reset and no automatic restore from backup.
 - Backups can be created with `scripts/backup.py`; backup JSON files are ignored by git.
+
+## One-click start (Windows)
+After the first-time setup, double-click `start.bat`. It starts the server and opens the browser. Close the window to stop. The normal `uvicorn app.main:app --reload` command still works.
+
+## Deploying later
+- Build: `pip install -r requirements.txt`
+- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Health check: `/api/health`
+- Set on the host: `DATABASE_URL`, `SECRET_KEY`, `ENCRYPTION_KEY`, `COOKIE_SECURE=true`, `ALLOW_REGISTRATION=false` (after your account exists) and any AI keys.
+- If the host uses the same database as your computer, `ENCRYPTION_KEY` must match the local one (in `.env` or `.encryption_key`), or saved API keys cannot be read.

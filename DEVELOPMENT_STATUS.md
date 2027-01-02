@@ -65,3 +65,7 @@ Not tested: real browser, Supabase, NVIDIA.
 ## Step 39: login and settings (awaiting your confirmation)
 - Double submit ignored, network errors shown, failed connection test no longer stuck on "Testing...".
 - 48 tests pass on SQLite. Browser behaviour not tested. Next: Step 40 (deployment readiness, launcher, final docs).
+
+## Step 40: deployment readiness and launcher (awaiting your confirmation)
+- Versions pinned to those in your .venv. 48 tests pass with them on Linux. `start.bat` not run on Windows.
+- Phase 1 steps 35-40 delivered. Remaining limits: KNOWN_ISSUES.md. Not measured: real page load, memory, Supabase query times.

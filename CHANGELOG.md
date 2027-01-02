@@ -1,4 +1,7 @@
 # Changelog
+## Step 40
+- Pinned dependencies and Python version, Windows launcher, deployment notes.
+
 ## Step 39
 - Login and Settings: no double submit, clear network errors, duplicate sign-up handled.
 
