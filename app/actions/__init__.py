@@ -79,4 +79,4 @@ def undo(session: Session, log_id: int) -> None:
     session.commit()
 
 
-from app.actions import inbox, schedule, tasks  # noqa: E402,F401  (registers the actions)
+from app.actions import inbox, recurring, schedule, tasks  # noqa: E402,F401  (registers the actions)

@@ -1,4 +1,8 @@
 # Changelog
+## Step 47
+- Repeating tasks (daily, weekly on chosen days, monthly, selected dates, custom intervals, end date),
+  managed on Calendar: edit future, edit or skip one day, pause, end, delete. Included in backups.
+
 ## Step 46
 - Month view. Drag planned blocks to another day (with Undo) and unplanned tasks onto a day.
   Past unfinished blocks are marked. Deadlines cannot be dragged.

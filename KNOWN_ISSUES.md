@@ -1,4 +1,9 @@
 # Known issues
+- Repeating tasks are created when the app is opened; after long absences only the last 31 days.
+- Undoing "create repeating task" works; undoing delete or "edit this day" does not. Undoing an edit of
+  the series does not revert tasks already updated.
+- "Add as copies" restores repeating tasks paused, to avoid doubles.
+- An existing task cannot be turned into a repeating one; create a new repeating task.
 - Drag and drop needs a mouse; on touch screens use Edit.
 - Calendar entries cannot cross midnight. Overlaps are allowed and labelled.
 - Replacing data with a backup made before step 45 removes the calendar plan.

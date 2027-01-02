@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Calendar - Focus App</title>
-  <script src="/auth.js?v=45"></script>
+  <script src="/auth.js?v=47"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" />
-  <link rel="stylesheet" href="/app.css?v=46" />
+  <link rel="stylesheet" href="/app.css?v=47" />
 </head>
 <body>
   <h1>Calendar</h1>
@@ -24,6 +24,32 @@
   <h2>Not planned yet</h2>
   <div id="cal-unscheduled"></div>
 
+  <h2>Repeating tasks</h2>
+  <button id="repeat-add">+ New repeating task</button>
+  <div id="repeat-list"></div>
+
+  <dialog id="repeat-dialog" aria-label="Repeating task">
+    <h3 id="repeat-heading"></h3>
+    <label>Title <input id="repeat-title" maxlength="200" /></label>
+    <label>Folder <select id="repeat-folder"></select></label>
+    <label>Repeats <select id="repeat-freq"><option value="daily">Daily</option><option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option><option value="dates">On selected dates</option></select></label>
+    <label id="repeat-interval-row">Every (days, weeks or months) <input type="number" id="repeat-interval" min="1" max="365" /></label>
+    <fieldset id="repeat-weekdays"><legend>Weekdays</legend></fieldset>
+    <label id="repeat-dates-row">Dates (YYYY-MM-DD, separated by commas) <textarea id="repeat-dates" rows="2"></textarea></label>
+    <label id="repeat-start-row">Starts <input type="date" id="repeat-start" /></label>
+    <label id="repeat-end-row">Repeat until (empty = no end) <input type="date" id="repeat-end" /></label>
+    <label>Deadline time (optional) <input type="time" id="repeat-time" /></label>
+    <label>Estimate (minutes) <input type="number" id="repeat-estimate" min="1" max="100000" /></label>
+    <label>Priority <select id="repeat-priority"><option value="0">None</option><option value="1">Low</option>
+      <option value="2">Medium</option><option value="3">High</option></select></label>
+    <label>If days are missed <select id="repeat-missed"><option value="">Keep only the latest (habit-like)</option>
+      <option value="1">Keep every one (bills)</option></select></label>
+    <p id="repeat-error" class="warn" role="alert"></p>
+    <button type="button" id="repeat-save">Save</button>
+    <button type="button" id="repeat-cancel">Cancel</button>
+  </dialog>
+
   <dialog id="block-dialog" aria-label="Calendar entry">
     <h3 id="block-heading"></h3>
     <label>Type <select id="block-kind"><option value="work">Work</option><option value="break">Break</option></select></label>
@@ -36,6 +62,7 @@
     <button type="button" id="block-save">Save</button>
     <button type="button" id="block-cancel">Cancel</button>
   </dialog>
-  <script src="/calendar.js?v=46"></script>
+  <script src="/calendar.js?v=47"></script>
+  <script src="/repeats.js?v=47"></script>
 </body>
 </html>

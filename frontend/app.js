@@ -446,4 +446,4 @@ applySettingsUi();
 
 setInterval(updateTimerBar, 1000); // tick the clock
 showStatus();
-renderTree();
+Promise.resolve(window.repeatsSynced).then(renderTree);

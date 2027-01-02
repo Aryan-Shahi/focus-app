@@ -12,10 +12,11 @@ Read with ARCHITECTURE.md, FEATURE_ROADMAP.md, KNOWN_ISSUES.md, TESTING.md. PRD.
 - Step 43: estimated vs actual time (owner moved on).
 - Step 44: Quick Capture inbox (owner moved on).
 - Step 45: calendar day/week and time blocks (owner moved on).
-- Step 46: month view and drag-and-drop. **Awaiting confirmation.**
+- Step 46: month view and drag-and-drop (owner moved on).
+- Step 47: recurring tasks. **Awaiting confirmation.**
 
 ## Next
-Step 47: recurring tasks. Then 48-51 (FEATURE_ROADMAP.md).
+Step 48: routines. Then 49-51 (FEATURE_ROADMAP.md).
 
 ## Working rules
 One step at a time; deliver changed files as a ZIP with STEP-N.md; wait for confirmation;

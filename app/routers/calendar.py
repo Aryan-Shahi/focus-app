@@ -1,11 +1,12 @@
 """What is planned and due between two dates. Changes go through the actions API."""
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
 
+from app import recurrence
 from app.database import get_session
-from app.models import Node, ScheduleBlock
+from app.models import Node, Recurrence, ScheduleBlock
 
 router = APIRouter(prefix="/api/calendar", tags=["calendar"])
 
@@ -33,7 +34,16 @@ def calendar(start: date, end: date, today: date = Query(...), session: Session 
                           .order_by(ScheduleBlock.day, ScheduleBlock.start_time, ScheduleBlock.id)).all()
     planned = {b.node_id for b in session.exec(select(ScheduleBlock).where(ScheduleBlock.day >= today))}
     items = [n for n in nodes.values() if n.node_type in ("task", "unit")]
+    # future days of repeating tasks that have no task yet
+    repeats = []
+    for r in session.exec(select(Recurrence).where(Recurrence.paused == False)):  # noqa: E712
+        done = recurrence.records(session, r.id)
+        first = max(start, r.generated_until + timedelta(1) if r.generated_until else r.start_date)
+        if first <= end:
+            repeats += [{"recurrence_id": r.id, "title": r.title, "day": d, "due_time": r.due_time}
+                        for d in recurrence.days_between(r, first, end) if d >= today and d not in done]
     return {
+        "repeats": repeats,
         "blocks": [{**b.model_dump(exclude={"user_id", "created_at"}),
                     "task": task(nodes[b.node_id]) if b.node_id in nodes else None} for b in blocks],
         "deadlines": [task(n) for n in sorted(items, key=lambda n: n.due_time or "99")

@@ -42,9 +42,14 @@ def calendar(conn):
     protect(conn, "schedule_blocks")
 
 
+def recurring(conn):
+    protect(conn, "recurrences", "recurrence_occurrences")
+
+
 MIGRATIONS = [(41, "task planning details and action history", task_details),
               (44, "quick capture inbox", inbox),
-              (45, "calendar time blocks", calendar)]
+              (45, "calendar time blocks", calendar),
+              (47, "recurring tasks", recurring)]
 
 
 def run(conn):

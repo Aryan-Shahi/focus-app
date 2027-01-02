@@ -43,6 +43,11 @@
   };
   if (onLoginPage) return;
 
+  // Create today's repeating tasks once per page load. Pages that list tasks wait for this.
+  const now = new Date();
+  const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  window.repeatsSynced = window.fetch("/api/recurrences/sync?today=" + today, { method: "POST" }).catch(() => {});
+
   // The one place the main menu is defined, so every page shows the same tabs.
   const TABS = [["/", "Tasks"], ["/inbox.html", "Inbox"], ["/calendar.html", "Calendar"], ["/habits.html", "Habits"], ["/ai.html", "AI"], ["/stats.html", "Statistics"], ["/settings.html", "Settings"]];
   document.addEventListener("DOMContentLoaded", () => {

@@ -16,14 +16,15 @@ from sqlalchemy import delete
 from sqlmodel import Session, select
 
 from app import credentials
-from app.models import (ActionLog, ApiCredential, Habit, HabitGoal, HabitLog, HabitSetting, InboxItem, Node, ScheduleBlock,
+from app.models import (ActionLog, ApiCredential, Habit, HabitGoal, HabitLog, HabitSetting, InboxItem, Node, Occurrence, Recurrence, ScheduleBlock,
                         TimerSession, utcnow)
 
 FORMAT, VERSION = "focus-app-backup", 1
 MAX_ROWS = 100_000
 INCLUDED = {"nodes": Node, "timer_sessions": TimerSession, "habits": Habit, "habit_logs": HabitLog,
             "habit_goals": HabitGoal, "habit_settings": HabitSetting, "inbox_items": InboxItem,
-            "schedule_blocks": ScheduleBlock}
+            "schedule_blocks": ScheduleBlock,
+            "recurrences": Recurrence, "recurrence_occurrences": Occurrence}
 EXCLUDED = {"users", "api_credentials", "action_log", "schema_migrations"}
 
 
@@ -97,6 +98,33 @@ class BlockRow(Row):
     created_at: datetime
 
 
+class SeriesRow(Row):
+    id: int
+    title: str = Field(max_length=200)
+    parent_id: Optional[int] = None
+    priority: int = Field(0, ge=0, le=3)
+    estimate_minutes: Optional[int] = Field(None, ge=1, le=100000)
+    due_time: Optional[str] = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    notes: str = Field("", max_length=5000)
+    freq: Literal["daily", "weekly", "monthly", "dates"]
+    interval: int = Field(1, ge=1, le=365)
+    weekdays: str = Field("", pattern=r"^([0-6](,[0-6])*)?$")
+    dates: str = Field("", max_length=1200)
+    start_date: date
+    end_date: Optional[date] = None
+    keep_missed: bool = False
+    paused: bool = False
+    generated_until: Optional[date] = None
+    created_at: datetime
+
+
+class OccurrenceRow(Row):
+    recurrence_id: int
+    day: date
+    node_id: Optional[int] = None
+    status: Literal["created", "missed", "skipped"] = "created"
+
+
 class Preference(Row):
     provider: Literal["nvidia", "gemini"]
     model: str = Field("", max_length=200)
@@ -112,6 +140,8 @@ class Data(Row):
     habit_settings: list[SettingRow] = Field(default_factory=list, max_length=MAX_ROWS)
     inbox_items: list[InboxRow] = Field(default_factory=list, max_length=MAX_ROWS)
     schedule_blocks: list[BlockRow] = Field(default_factory=list, max_length=MAX_ROWS)
+    recurrences: list[SeriesRow] = Field(default_factory=list, max_length=MAX_ROWS)
+    recurrence_occurrences: list[OccurrenceRow] = Field(default_factory=list, max_length=MAX_ROWS)
 
 
 def utc(value: Optional[datetime]) -> Optional[datetime]:
@@ -129,7 +159,8 @@ def plain(value):
 def rows_of(session: Session, table: str) -> list[dict]:
     fields = {"nodes": NodeRow, "timer_sessions": SessionRow, "habits": HabitRow, "habit_logs": LogRow,
               "habit_goals": GoalRow, "habit_settings": SettingRow, "inbox_items": InboxRow,
-              "schedule_blocks": BlockRow}[table].model_fields
+              "schedule_blocks": BlockRow,
+              "recurrences": SeriesRow, "recurrence_occurrences": OccurrenceRow}[table].model_fields
     query = select(INCLUDED[table])
     if table == "timer_sessions":
         query = query.where(TimerSession.ended_at.is_not(None))  # a running timer is not history yet
@@ -191,6 +222,16 @@ def check_links(data: Data):
         bad("a calendar entry points to a missing task")
     if any(b.end_time <= b.start_time for b in data.schedule_blocks):
         bad("a calendar entry ends before it starts")
+    series = {r.id for r in data.recurrences}
+    occurrences = [(o.recurrence_id, o.day) for o in data.recurrence_occurrences]
+    if len(series) != len(data.recurrences) or len(occurrences) != len(set(occurrences)):
+        bad("repeated repeating-task records")
+    if any(o.recurrence_id not in series or (o.node_id is not None and o.node_id not in nodes)
+           for o in data.recurrence_occurrences):
+        bad("repeating-task history points to something missing")
+    if any(r.parent_id is not None and (r.parent_id not in nodes or nodes[r.parent_id].node_type == "task")
+           for r in data.recurrences):
+        bad("a repeating task has a missing or impossible folder")
     for rows in (data.habit_logs, data.habit_goals, data.habit_settings):
         if any(r.habit_id not in habits for r in rows):
             bad("habit history points to a missing habit")
@@ -231,6 +272,8 @@ def erase(session: Session, inbox: bool):
                         .execution_options(synchronize_session=False))
     for statement in (
         delete(ScheduleBlock).where(ScheduleBlock.user_id == uid),
+        delete(Occurrence).where(Occurrence.user_id == uid),
+        delete(Recurrence).where(Recurrence.user_id == uid),
         delete(TimerSession).where(TimerSession.user_id == uid),
         delete(HabitLog).where(HabitLog.habit_id.in_(mine)),
         delete(HabitGoal).where(HabitGoal.habit_id.in_(mine)),
@@ -297,6 +340,19 @@ def restore(session: Session, raw: dict, mode: str) -> dict:
     for row in data.schedule_blocks:
         session.add(ScheduleBlock(**row.model_dump(exclude={"node_id", "created_at"}),
                                   node_id=new_ids.get(row.node_id), created_at=utc(row.created_at)))
+
+    series_ids = {}
+    for row in data.recurrences:
+        fields = row.model_dump(exclude={"id", "parent_id", "created_at"})
+        if mode == "add":
+            fields["paused"] = True  # otherwise the copy and the original would both repeat
+        series = Recurrence(**fields, parent_id=new_ids.get(row.parent_id, parent), created_at=utc(row.created_at))
+        session.add(series)
+        session.flush()
+        series_ids[row.id] = series.id
+    for row in data.recurrence_occurrences:
+        session.add(Occurrence(recurrence_id=series_ids[row.recurrence_id], day=row.day,
+                               node_id=new_ids.get(row.node_id), status=row.status))
 
     have = credentials.saved(session)  # existing settings and keys are never overwritten
     has_default = any(r.is_default for r in have.values())

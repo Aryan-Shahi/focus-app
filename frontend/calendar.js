@@ -91,9 +91,16 @@
     });
   }
 
+  function offerNote(text) {
+    $("cal-moved").querySelector("span").textContent = text;
+    $("cal-moved").querySelector("button").hidden = true;
+    $("cal-moved").hidden = false;
+  }
+
   let undoId = null;
   function offerUndo(id, text) {
     undoId = id;
+    $("cal-moved").querySelector("button").hidden = false;
     $("cal-moved").querySelector("span").textContent = text;
     $("cal-moved").hidden = false;
   }
@@ -109,11 +116,13 @@
       const number = make("button", String(date.getDate()), cell, "cal-number");
       const deadlines = data.deadlines.filter((d) => d.due_date === key);
       const blocks = data.blocks.filter((b) => b.day === key);
+      const repeats = data.repeats.filter((r) => r.day === key);
       number.setAttribute("aria-label", date.toDateString() + ": " + deadlines.length + " deadlines, " +
         blocks.length + " planned. Open day.");
       cell.addEventListener("click", () => { selected = date; $("cal-view").value = "day"; load(); });
 
       const entries = [
+        ...repeats.map((r) => ({ text: "Repeats: " + r.title, kind: "break" })),
         ...deadlines.map((d) => ({ text: "Due: " + d.title, kind: "due", done: d.is_done })),
         ...blocks.map((b) => ({ text: b.start_time + " " + (b.task ? b.task.title : b.title), kind: b.kind,
           done: b.task && b.task.is_done, block: b })),
@@ -154,6 +163,18 @@
         doneBox(task, row);
         make("span", "Deadline" + (task.due_time ? " " + task.due_time : "") + ": " + task.title, row,
           task.is_done ? "done" : "");
+      }
+
+      for (const repeat of data.repeats.filter((r) => r.day === key)) {
+        const row = make("div", "", box, "cal-repeat");
+        make("span", "Repeats: " + repeat.title + (repeat.due_time ? " " + repeat.due_time : ""), row);
+        const one = { recurrence_id: repeat.recurrence_id, day: key };
+        button("Edit this day", row, async () => {
+          const task = await act("add_occurrence", one);
+          await load();
+          offerNote("Created \"" + task.title + "\" for this day. Edit it on Tasks (More > Details).");
+        });
+        button("Skip", row, async () => { await act("skip_occurrence", one); await load(); });
       }
 
       const blocks = data.blocks.filter((b) => b.day === key);
@@ -279,5 +300,6 @@
     load();
   });
   try { $("cal-view").value = localStorage.getItem("calendarView") || "day"; } catch (err) { /* ignore */ }
-  load();
+  window.addEventListener("repeats-changed", load);
+  Promise.resolve(window.repeatsSynced).then(load);
 })();

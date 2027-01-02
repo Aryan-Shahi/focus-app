@@ -234,3 +234,52 @@ class ScheduleBlock(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
     )
+
+
+class Recurrence(SQLModel, table=True):
+    """A repeating task: the template and the schedule. Each due day becomes a normal task."""
+
+    __tablename__ = "recurrences"
+
+    user_id: Optional[int] = owner_column()
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    title: str
+    parent_id: Optional[int] = Field(
+        default=None, sa_column=Column(Integer, ForeignKey("nodes.id", ondelete="SET NULL"), nullable=True)
+    )
+    priority: int = 0
+    estimate_minutes: Optional[int] = None
+    due_time: Optional[str] = None
+    notes: str = ""
+    freq: str  # daily | weekly | monthly | dates
+    interval: int = 1
+    weekdays: str = ""  # weekly: "0,2,4" (Monday is 0)
+    dates: str = ""  # selected dates: "2027-01-05,2027-02-01"
+    start_date: date
+    end_date: Optional[date] = None
+    keep_missed: bool = False
+    paused: bool = False
+    generated_until: Optional[date] = None  # days up to here have been dealt with
+    created_at: datetime = Field(
+        default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
+
+
+class Occurrence(SQLModel, table=True):
+    """One dated instance. The unique key is what prevents duplicates."""
+
+    __tablename__ = "recurrence_occurrences"
+    __table_args__ = (UniqueConstraint("recurrence_id", "day"),)
+
+    user_id: Optional[int] = owner_column()
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    recurrence_id: int = Field(
+        sa_column=Column(Integer, ForeignKey("recurrences.id", ondelete="CASCADE"), nullable=False, index=True)
+    )
+    day: date
+    node_id: Optional[int] = Field(
+        default=None, sa_column=Column(Integer, ForeignKey("nodes.id", ondelete="SET NULL"), nullable=True)
+    )
+    status: str = "created"  # created | missed | skipped

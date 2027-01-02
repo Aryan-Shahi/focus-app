@@ -23,6 +23,13 @@ sharing at least 30% of title words, else same folder. No AI call. Reports and r
 `schedule_blocks` holds planned time (day + "HH:MM", local, not past midnight), separate from deadlines.
 `GET /api/calendar?start&end&today` returns blocks, deadlines and unplanned open tasks.
 
+## Recurring tasks
+`app/recurrence.py`. `recurrences` is the template; `recurrence_occurrences` (unique series + day) records
+every handled day and links its ordinary task. Pages call `POST /api/recurrences/sync?today=` on load;
+future days are only previews. Untouched = same as template, no time, not planned.
+With `keep_missed` off, an untouched older task is removed when a newer one is made (day kept as "missed").
+Actions: create_recurring_task, update_recurring_task, add_occurrence, skip_occurrence, delete_recurring_task.
+
 ## Actions (the future agent's only way to change data)
 `app/actions/`: name + Pydantic schema + handler + undo. `run()` validates, executes and writes
 `action_log` in one transaction. Ownership comes from the session. No raw SQL from callers.

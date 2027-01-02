@@ -270,3 +270,13 @@ nav #capture-open { margin: 10px 12px 0 0; font-size: 13px; }
   .cal-cell .cal-chip, .cal-cell > .meta { display: none; }
   .cal-count { display: inline-block; font-size: 11px; min-width: 18px; border-radius: 9px; background: var(--accent); color: #fff; }
 }
+
+/* repeating tasks (Step 47) */
+.cal-repeat { border-left: 4px dotted var(--accent); padding: 4px 8px; margin: 8px 0; color: var(--text-2); overflow-wrap: anywhere; }
+.cal-repeat span { display: block; }
+#repeat-dialog { width: min(360px, calc(100vw - 32px)); box-sizing: border-box; max-height: 90vh; overflow-y: auto; }
+#repeat-dialog label { display: block; margin: 8px 0; color: var(--text-2); }
+#repeat-dialog label[hidden], #repeat-weekdays[hidden] { display: none; }
+#repeat-dialog label > * { display: block; width: 100%; box-sizing: border-box; margin-top: 2px; }
+#repeat-weekdays .weekday { display: inline-block; margin-right: 10px; }
+#repeat-list button { margin: 4px 4px 0 0; }
