@@ -1,4 +1,7 @@
 # Changelog
+## Step 37
+- Faster Statistics (period, task and recent queries filtered in the database) and folder copying.
+
 ## Step 36
 - Habit ticks: one reload after the last save, no outdated redraws.
 

@@ -1,3 +1,4 @@
+from collections import defaultdict
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -54,22 +55,21 @@ def check_destination(session: Session, node: Node, parent_id: Optional[int]) ->
 
 def copy_subtree(session: Session, source: Node, parent_id: Optional[int], title: str) -> Node:
     """Copies a node and everything inside it. Progress and time are not copied."""
-    new_node = Node(
-        title=title,
-        node_type=source.node_type,
-        parent_id=parent_id,
-        position=next_position(session, parent_id),
-    )
-    session.add(new_node)
-    session.flush()  # gives new_node an id
-    children = session.exec(
-        select(Node)
-        .where(Node.parent_id == source.id, Node.id != new_node.id)
-        .order_by(Node.position, Node.id)
-    ).all()
-    for child in children:
-        copy_subtree(session, child, new_node.id, child.title)
-    return new_node
+    position = next_position(session, parent_id)
+    # Read the whole tree once, before adding anything, instead of once per folder.
+    children_of = defaultdict(list)
+    for node in session.exec(select(Node).order_by(Node.position, Node.id)).all():
+        children_of[node.parent_id].append(node)
+
+    def copy(node: Node, parent_id: Optional[int], title: str, position: int) -> Node:
+        new_node = Node(title=title, node_type=node.node_type, parent_id=parent_id, position=position)
+        session.add(new_node)
+        session.flush()  # gives new_node an id
+        for index, child in enumerate(children_of.get(node.id, [])):
+            copy(child, new_node.id, child.title, index)
+        return new_node
+
+    return copy(source, parent_id, title, position)
 
 
 @router.post("", response_model=Node, status_code=201)

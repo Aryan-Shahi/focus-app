@@ -51,3 +51,8 @@ Not tested: real browser, Supabase, NVIDIA.
 ## Step 36: habit ticks (awaiting your confirmation)
 - 5 quick ticks: 15 reload requests before, 3 after (simulated browser). 43 tests pass on SQLite.
 - Not checked: real browser, Supabase. Next: Step 37 (Statistics and folder copy speed).
+
+## Step 37: Statistics and folder copy (awaiting your confirmation)
+- Copying a test tree (5 folders, 5 tasks): SELECTs 25 -> 5.
+- Period, single-task and recent statistics now fetch only the rows they need (timing not measured).
+- 45 tests pass on SQLite. Not checked: Supabase. Next: Step 38 (AI timeouts, retries, duplicate saves).

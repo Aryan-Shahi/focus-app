@@ -20,10 +20,13 @@ from app.models import Node, TimerSession
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
 
-def load_rows(session: Session, offset: int):
+def load_rows(session: Session, offset: int, *filters, newest: Optional[int] = None):
     """Finished sessions with their start time converted to the user's local time."""
     rows = []
-    for ts in session.exec(select(TimerSession).where(TimerSession.ended_at.is_not(None))).all():
+    query = select(TimerSession).where(TimerSession.ended_at.is_not(None), *filters)
+    if newest:  # let the database sort and limit
+        query = query.order_by(TimerSession.started_at.desc()).limit(newest)
+    for ts in session.exec(query).all():
         started = ts.started_at if ts.started_at.tzinfo else ts.started_at.replace(tzinfo=timezone.utc)
         rows.append((ts, (started + timedelta(minutes=offset)).replace(tzinfo=None)))
     return rows
@@ -119,11 +122,16 @@ def breakdown(
         "last7": end - timedelta(days=6), "last30": end - timedelta(days=29), "all": None,
     }[period]
 
+    filters = []
+    if start is not None:  # only fetch the period: local midnights converted to UTC
+        shift = timedelta(minutes=tz_offset)
+        first = datetime.combine(start, clock.min, timezone.utc) - shift
+        after = datetime.combine(end, clock.min, timezone.utc) + timedelta(days=1) - shift
+        filters = [TimerSession.started_at >= first, TimerSession.started_at < after]
     own, count = defaultdict(int), defaultdict(int)
-    for ts, local in load_rows(session, tz_offset):
-        if start is None or start <= local.date() <= end:
-            own[ts.node_id] += ts.duration_seconds
-            count[ts.node_id] += 1
+    for ts, _ in load_rows(session, tz_offset, *filters):
+        own[ts.node_id] += ts.duration_seconds
+        count[ts.node_id] += 1
 
     children_of = defaultdict(list)
     for node in session.exec(select(Node).order_by(Node.position, Node.id)).all():
@@ -176,10 +184,9 @@ def node_stats(
             queue.append(child)
 
     per_day, durations = defaultdict(int), []
-    for ts, local in load_rows(session, tz_offset):
-        if ts.node_id in ids:
-            per_day[local.date()] += ts.duration_seconds
-            durations.append(ts.duration_seconds)
+    for ts, local in load_rows(session, tz_offset, TimerSession.node_id.in_(ids)):
+        per_day[local.date()] += ts.duration_seconds
+        durations.append(ts.duration_seconds)
     total = sum(per_day.values())
     best = max(per_day.items(), key=lambda kv: kv[1], default=None)
     return {
@@ -203,7 +210,7 @@ def recent_sessions(
     tz_offset: int = Query(0, ge=-840, le=840),
     session: Session = Depends(get_session),
 ):
-    rows = sorted(load_rows(session, tz_offset), key=lambda r: r[1], reverse=True)[:limit]
+    rows = load_rows(session, tz_offset, newest=limit)
     titles = {n.id: n.title for n in session.exec(select(Node)).all()}
     return [
         {
