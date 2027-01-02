@@ -5,6 +5,14 @@
   actions and undo work, step 40 code still runs afterwards); Chromium at 1200px and 390px.
 - Not checked: Supabase, Windows, real phones, real AI keys.
 
+## Step 46
+74 tests pass; month view, dragging and Undo used in Chromium (1200px, 360px month view). Not checked:
+Firefox, Safari, Supabase, Windows, real phones.
+
+1. Calendar > Month. Arrows change month; click a day to open it.
+2. Drag a block to another day, then Undo.
+3. Drag an unplanned task onto a day and save the times. Deadlines stay unchanged.
+
 ## Step 45
 73 tests pass; upgrade and undo also checked on PostgreSQL 16; used in Chromium at 360px and 1200px.
 Not checked: Supabase, Windows, real phones.

@@ -1,4 +1,4 @@
-// Day and week calendar. Changes are actions (app/actions/schedule.py); deadlines are only shown.
+// Day, week and month calendar. Changes are actions (app/actions/schedule.py); deadlines are only shown.
 (function () {
   const $ = (id) => document.getElementById(id);
   const pad = (n) => String(n).padStart(2, "0");
@@ -45,10 +45,87 @@
     });
   }
 
+  const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+
   function range() {
-    if ($("cal-view").value === "day") return [selected, selected];
-    const monday = addDays(selected, -((selected.getDay() + 6) % 7));
-    return [monday, addDays(monday, 6)];
+    const view = $("cal-view").value;
+    if (view === "day") return [selected, selected];
+    if (view === "week") return [mondayOf(selected), addDays(mondayOf(selected), 6)];
+    // month: whole weeks, from the week of the 1st to the week of the last day
+    const first = new Date(selected.getFullYear(), selected.getMonth(), 1);
+    const last = new Date(selected.getFullYear(), selected.getMonth() + 1, 0);
+    return [mondayOf(first), addDays(mondayOf(last), 6)];
+  }
+
+  // ---------- drag and drop (mouse; on touch screens use Edit) ----------
+  let dragging = null; // { block } or { task }. Deadlines are never draggable.
+
+  function draggable(el, what) {
+    el.draggable = true;
+    el.addEventListener("dragstart", (e) => {
+      dragging = what;
+      e.dataTransfer.setData("text/plain", ""); // Firefox needs some data to start a drag
+    });
+    el.addEventListener("dragend", () => { dragging = null; });
+  }
+
+  function dropTarget(el, key) {
+    el.addEventListener("dragover", (e) => { if (dragging) { e.preventDefault(); el.classList.add("drop"); } });
+    el.addEventListener("dragleave", () => el.classList.remove("drop"));
+    el.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      el.classList.remove("drop");
+      const what = dragging;
+      dragging = null;
+      if (!what) return;
+      try {
+        if (what.task) return await open(null, what.task, key); // choose the times
+        if (what.block.day === key) return;
+        await act("update_block", { block_id: what.block.id, day: key }); // times stay
+        const [entry] = await request("/api/actions/history?limit=1");
+        await load();
+        offerUndo(entry.id, "Moved to " + parse(key).toLocaleDateString(undefined, { day: "numeric", month: "short" }) + ".");
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  }
+
+  let undoId = null;
+  function offerUndo(id, text) {
+    undoId = id;
+    $("cal-moved").querySelector("span").textContent = text;
+    $("cal-moved").hidden = false;
+  }
+
+  function drawMonth(start, end) {
+    const list = $("cal-days");
+    for (const name of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) make("div", name, list, "cal-weekday");
+    for (let day = start; day <= end; day = addDays(day, 1)) {
+      const date = day, key = iso(date);
+      const cell = make("div", "", list, "cal-cell" + (key === iso(new Date()) ? " today" : "") +
+        (date.getMonth() !== selected.getMonth() ? " other" : ""));
+      dropTarget(cell, key);
+      const number = make("button", String(date.getDate()), cell, "cal-number");
+      const deadlines = data.deadlines.filter((d) => d.due_date === key);
+      const blocks = data.blocks.filter((b) => b.day === key);
+      number.setAttribute("aria-label", date.toDateString() + ": " + deadlines.length + " deadlines, " +
+        blocks.length + " planned. Open day.");
+      cell.addEventListener("click", () => { selected = date; $("cal-view").value = "day"; load(); });
+
+      const entries = [
+        ...deadlines.map((d) => ({ text: "Due: " + d.title, kind: "due", done: d.is_done })),
+        ...blocks.map((b) => ({ text: b.start_time + " " + (b.task ? b.task.title : b.title), kind: b.kind,
+          done: b.task && b.task.is_done, block: b })),
+      ];
+      for (const entry of entries.slice(0, 3)) {
+        const chip = make("div", (entry.done ? "\u2713 " : "") + entry.text, cell,
+          "cal-chip " + entry.kind + (entry.done ? " done" : ""));
+        if (entry.block) draggable(chip, { block: entry.block });
+      }
+      if (entries.length > 3) make("div", "+" + (entries.length - 3) + " more", cell, "meta");
+      if (entries.length) make("span", String(entries.length), cell, "cal-count"); // phones show this
+    }
   }
 
   async function load() {
@@ -65,9 +142,11 @@
     const list = $("cal-days");
     list.textContent = "";
     list.className = $("cal-view").value;
-    for (let day = start; day <= end; day = addDays(day, 1)) {
+    if (list.className === "month") drawMonth(start, end);
+    else for (let day = start; day <= end; day = addDays(day, 1)) {
       const key = iso(day);
       const box = make("section", "", list, "cal-day" + (key === iso(new Date()) ? " today" : ""));
+      dropTarget(box, key);
       make("h3", day.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }), box);
 
       for (const task of data.deadlines.filter((d) => d.due_date === key)) {
@@ -80,9 +159,11 @@
       const blocks = data.blocks.filter((b) => b.day === key);
       for (const block of blocks) {
         const row = make("div", "", box, "cal-block " + block.kind);
+        draggable(row, { block });
         const clash = blocks.some((o) => o !== block && o.start_time < block.end_time && block.start_time < o.end_time);
         make("b", block.start_time + " - " + block.end_time + (clash ? " (overlaps)" : ""), row);
         const task = block.task;
+        if (task && !task.is_done && key < iso(new Date())) make("div", "Not finished", row, "warn");
         const line = make("div", "", row);
         if (task) doneBox(task, line);
         make("span", task ? task.title : block.title, line, task && task.is_done ? "done" : "");
@@ -113,6 +194,7 @@
       make("span", task.title + (task.folder ? " (" + task.folder + ")" : "") +
         (task.due_date ? " - due " + task.due_date : ""), row);
       button("Plan", row, () => open(null, task));
+      draggable(row, { task });
     }
   }
 
@@ -176,7 +258,17 @@
     save.disabled = false;
   });
 
-  const step = (direction) => { selected = addDays(selected, direction * ($("cal-view").value === "day" ? 1 : 7)); load(); };
+  const step = (direction) => {
+    const view = $("cal-view").value;
+    selected = view === "month" ? new Date(selected.getFullYear(), selected.getMonth() + direction, 1)
+      : addDays(selected, direction * (view === "day" ? 1 : 7));
+    load();
+  };
+  $("cal-moved").querySelector("button").addEventListener("click", async () => {
+    $("cal-moved").hidden = true;
+    try { await request("/api/actions/history/" + undoId + "/undo", {}); } catch (err) { alert(err.message); }
+    await load();
+  });
   $("cal-prev").addEventListener("click", () => step(-1));
   $("cal-next").addEventListener("click", () => step(1));
   $("cal-today").addEventListener("click", () => { selected = new Date(); load(); });

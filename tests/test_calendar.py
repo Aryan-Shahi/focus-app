@@ -48,3 +48,8 @@ def test_private(alice, bob):
     act(bob, "schedule_task", 404, node_id=t, **DAY)
     act(bob, "update_block", 404, block_id=b["id"], title="x")
     act(bob, "unschedule", 404, block_id=b["id"])
+
+
+def test_month_grid_range_is_allowed(alice):
+    act(alice, "schedule_task", title="late", day="2027-02-07", start_time="08:00", end_time="09:00")
+    assert len(view(alice, "2026-12-28", "2027-02-07")["blocks"]) == 1  # six weeks

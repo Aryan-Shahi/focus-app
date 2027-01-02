@@ -1,4 +1,5 @@
 # Known issues
+- Drag and drop needs a mouse; on touch screens use Edit.
 - Calendar entries cannot cross midnight. Overlaps are allowed and labelled.
 - Replacing data with a backup made before step 45 removes the calendar plan.
 - Inbox items are planned after being made into tasks. Capture needs a connection (no offline queue).

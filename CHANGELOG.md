@@ -1,4 +1,8 @@
 # Changelog
+## Step 46
+- Month view. Drag planned blocks to another day (with Undo) and unplanned tasks onto a day.
+  Past unfinished blocks are marked. Deadlines cannot be dragged.
+
 ## Step 45
 - Calendar page (day and week): work blocks, breaks, deadlines shown separately, edit/move, unplanned list,
   start a timer from a block. In backups and CSV. New `schedule_blocks` table.
