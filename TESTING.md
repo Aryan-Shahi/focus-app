@@ -5,6 +5,15 @@
   actions and undo work, step 40 code still runs afterwards); Chromium at 1200px and 390px.
 - Not checked: Supabase, Windows, real phones, real AI keys.
 
+## Step 44
+70 tests pass; upgrade and undo also checked on PostgreSQL 16; capture, organize and menu used in Chromium
+at phone and desktop widths. Not checked: Supabase, Windows, real phones.
+
+1. On any page press q, type, press Enter. The item is on the Inbox page.
+2. Make task: choose a folder and deadline; check Tasks.
+3. Archive one, view Archived, Reopen. Delete one (asks first).
+4. Typing q inside a text box must not open the capture box.
+
 ## Step 43
 66 tests pass; row labels, Details and Statistics used in Chromium at 390px. Not checked: Supabase, Windows.
 

@@ -1,4 +1,5 @@
 # Known issues
+- Inbox items cannot be put on the calendar until step 45. Capture needs a connection (no offline queue).
 - A forgotten timer counts as work; delete the session on Statistics. Timers have no pause button.
 - "Similar tasks" compares title words only.
 - `completed_at` is empty for tasks ticked before step 41; reports must not guess it.

@@ -34,7 +34,12 @@ def protect(conn, *tables):
             conn.execute(text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
 
 
-MIGRATIONS = [(41, "task planning details and action history", task_details)]
+def inbox(conn):
+    protect(conn, "inbox_items")  # the table itself is made by create_all
+
+
+MIGRATIONS = [(41, "task planning details and action history", task_details),
+              (44, "quick capture inbox", inbox)]
 
 
 def run(conn):

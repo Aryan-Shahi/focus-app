@@ -36,7 +36,7 @@ def export_json(session: Session = Depends(get_session)):
 
 
 @router.get("/csv/{kind}")
-def export_csv(kind: Literal["tasks", "sessions", "statistics", "habits", "habit_history", "habit_goals"],
+def export_csv(kind: Literal["tasks", "sessions", "statistics", "habits", "habit_history", "habit_goals", "inbox"],
                tz_offset: int = Query(0, ge=-840, le=840), session: Session = Depends(get_session)):
     # the leading mark makes Excel read the file as UTF-8
     return download("\ufeff" + backup.to_csv(session, kind, tz_offset), f"focus-{kind}.csv",

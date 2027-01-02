@@ -24,6 +24,7 @@ def fill(client):
     client.put(f"/api/habits/{habit['id']}/logs/2026-12-30", json={"done": True})
     client.put(f"/api/habits/{habit['id']}/goals/2026/12", json={"target": 20})
     client.patch(f"/api/habits/{habit['id']}/settings", json={"category": "Mind"})
+    client.post("/api/actions/capture_inbox", json={"text": "later"})
     client.put("/api/settings/nvidia", json={"api_key": "nvapi-secret-123456", "is_default": True})
 
 

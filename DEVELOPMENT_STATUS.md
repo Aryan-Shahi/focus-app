@@ -9,10 +9,11 @@ Read with ARCHITECTURE.md, FEATURE_ROADMAP.md, KNOWN_ISSUES.md, TESTING.md. PRD.
   The owner's confirmation was never recorded here.
 - Step 41: task details, migrations, actions (owner moved on).
 - Step 42: backup, export, restore (owner moved on).
-- Step 43: estimated vs actual time. **Awaiting confirmation.**
+- Step 43: estimated vs actual time (owner moved on).
+- Step 44: Quick Capture inbox. **Awaiting confirmation.**
 
 ## Next
-Step 44: Quick Capture inbox.
+Step 45: calendar day/week and time blocks.
 
 ## Working rules
 One step at a time; deliver changed files as a ZIP with STEP-N.md; wait for confirmation;

@@ -16,13 +16,13 @@ from sqlalchemy import delete
 from sqlmodel import Session, select
 
 from app import credentials
-from app.models import (ActionLog, ApiCredential, Habit, HabitGoal, HabitLog, HabitSetting, Node,
+from app.models import (ActionLog, ApiCredential, Habit, HabitGoal, HabitLog, HabitSetting, InboxItem, Node,
                         TimerSession, utcnow)
 
 FORMAT, VERSION = "focus-app-backup", 1
 MAX_ROWS = 100_000
 INCLUDED = {"nodes": Node, "timer_sessions": TimerSession, "habits": Habit, "habit_logs": HabitLog,
-            "habit_goals": HabitGoal, "habit_settings": HabitSetting}
+            "habit_goals": HabitGoal, "habit_settings": HabitSetting, "inbox_items": InboxItem}
 EXCLUDED = {"users", "api_credentials", "action_log", "schema_migrations"}
 
 
@@ -78,6 +78,14 @@ class SettingRow(Row):
     archived: bool = False
 
 
+class InboxRow(Row):
+    text: str = Field(max_length=5000)
+    kind: Literal["task", "idea", "reminder", "note", "remember", "plan"] = "note"
+    status: Literal["open", "converted", "archived"] = "open"
+    node_id: Optional[int] = None
+    created_at: datetime
+
+
 class Preference(Row):
     provider: Literal["nvidia", "gemini"]
     model: str = Field("", max_length=200)
@@ -91,6 +99,7 @@ class Data(Row):
     habit_logs: list[LogRow] = Field(max_length=MAX_ROWS)
     habit_goals: list[GoalRow] = Field(default_factory=list, max_length=MAX_ROWS)
     habit_settings: list[SettingRow] = Field(default_factory=list, max_length=MAX_ROWS)
+    inbox_items: list[InboxRow] = Field(default_factory=list, max_length=MAX_ROWS)
 
 
 def utc(value: Optional[datetime]) -> Optional[datetime]:
@@ -107,7 +116,7 @@ def plain(value):
 
 def rows_of(session: Session, table: str) -> list[dict]:
     fields = {"nodes": NodeRow, "timer_sessions": SessionRow, "habits": HabitRow, "habit_logs": LogRow,
-              "habit_goals": GoalRow, "habit_settings": SettingRow}[table].model_fields
+              "habit_goals": GoalRow, "habit_settings": SettingRow, "inbox_items": InboxRow}[table].model_fields
     query = select(INCLUDED[table])
     if table == "timer_sessions":
         query = query.where(TimerSession.ended_at.is_not(None))  # a running timer is not history yet
@@ -163,6 +172,8 @@ def check_links(data: Data):
         bad("folders contain each other in a loop")
     if any(s.node_id not in nodes for s in data.timer_sessions):
         bad("a timer session points to a missing task")
+    if any(i.node_id is not None and i.node_id not in nodes for i in data.inbox_items):
+        bad("an inbox item points to a missing task")
     for rows in (data.habit_logs, data.habit_goals, data.habit_settings):
         if any(r.habit_id not in habits for r in rows):
             bad("habit history points to a missing habit")
@@ -192,12 +203,15 @@ def summary(data: Data) -> dict:
     return counts
 
 
-def erase(session: Session):
+def erase(session: Session, inbox: bool):
     """Deletes the logged-in user's backed-up data. Every statement names the owner itself."""
     uid = session.info["user_id"]
     if session.exec(select(TimerSession).where(TimerSession.ended_at.is_(None))).first():
         raise HTTPException(status_code=409, detail="Stop the running timer before replacing your data")
     mine = select(Habit.id).where(Habit.user_id == uid)
+    if inbox:  # a file made before the inbox existed leaves the inbox alone
+        session.execute(delete(InboxItem).where(InboxItem.user_id == uid)
+                        .execution_options(synchronize_session=False))
     for statement in (
         delete(TimerSession).where(TimerSession.user_id == uid),
         delete(HabitLog).where(HabitLog.habit_id.in_(mine)),
@@ -215,7 +229,7 @@ def restore(session: Session, raw: dict, mode: str) -> dict:
     """mode "add": imports copies next to what exists. mode "replace": erases first."""
     data, preferences = parse(raw)
     if mode == "replace":
-        erase(session)
+        erase(session, inbox="inbox_items" in raw.get("data", {}))
 
     parent = None
     position = None
@@ -258,6 +272,10 @@ def restore(session: Session, raw: dict, mode: str) -> dict:
         for row in rows:
             session.add(model(**{**row.model_dump(), "habit_id": habit_ids[row.habit_id]}))
 
+    for row in data.inbox_items:
+        session.add(InboxItem(text=row.text, kind=row.kind, status=row.status,
+                              node_id=new_ids.get(row.node_id), created_at=utc(row.created_at)))
+
     have = credentials.saved(session)  # existing settings and keys are never overwritten
     has_default = any(r.is_default for r in have.values())
     for p in preferences:
@@ -270,7 +288,7 @@ def restore(session: Session, raw: dict, mode: str) -> dict:
 
 
 # ---------- CSV (for spreadsheets; JSON is the format that restores) ----------
-CSV_KINDS = ("tasks", "sessions", "statistics", "habits", "habit_history", "habit_goals")
+CSV_KINDS = ("tasks", "sessions", "statistics", "habits", "habit_history", "habit_goals", "inbox")
 
 
 def safe(value):
@@ -316,6 +334,10 @@ def to_csv(session: Session, kind: str, tz_offset: int) -> str:
             entry[0] += 1
             entry[1] += s.duration_seconds
         rows = [[*key, *value] for key, value in sorted(totals.items())]
+    elif kind == "inbox":
+        header = ["created", "kind", "status", "text"]
+        rows = [[local(i.created_at), i.kind, i.status, i.text]
+                for i in session.exec(select(InboxItem).order_by(InboxItem.id))]
     elif kind == "habits":
         header = ["habit", "category", "archived", "created"]
         saved = {s.habit_id: s for s in session.exec(select(HabitSetting))}

@@ -1,4 +1,9 @@
 # Changelog
+## Step 44
+- Inbox page and Quick Capture (menu button or "q"). Make tasks (folder, deadline, priority, estimate),
+  change type, archive, delete. Included in backups and CSV. New `inbox_items` table.
+- Destructive actions now require confirmation.
+
 ## Step 43
 - Estimated vs actual: row label, task history and similar-task average in Details ("Use as estimate"),
   comparison table on Statistics.

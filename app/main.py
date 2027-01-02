@@ -10,7 +10,7 @@ import app.tenancy  # noqa: F401  (registers the per-user data filtering)
 from app.auth import require_user
 from app import database
 from app.database import create_db_and_tables, engine
-from app.routers import actions, ai, auth, backup, habits, nodes, settings, stats, time_report, timers, tree
+from app.routers import actions, ai, auth, backup, habits, inbox, nodes, settings, stats, time_report, timers, tree
 
 
 @asynccontextmanager
@@ -34,7 +34,7 @@ async def revalidate_pages(request, call_next):
 
 
 app.include_router(auth.router)  # register, login, logout (public)
-for module in (nodes, timers, tree, habits, ai, stats, settings, actions, backup, time_report):  # everything else needs a login
+for module in (nodes, timers, tree, habits, ai, stats, settings, actions, backup, time_report, inbox):  # everything else needs a login
     app.include_router(module.router, dependencies=[Depends(require_user)])
 
 

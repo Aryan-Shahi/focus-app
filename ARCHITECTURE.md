@@ -24,7 +24,9 @@ sharing at least 30% of title words, else same folder. No AI call. Reports and r
 `action_log` in one transaction. Ownership comes from the session. No raw SQL from callers.
 - `GET /api/actions` (names and input schemas), `POST /api/actions/{name}`
 - `GET /api/actions/history`, `POST /api/actions/history/{id}/undo` (refused if the item changed since)
-- Now: create_task, update_task, complete_task. Task create/rename/tick routes use them too.
+- Now: create_task, update_task, complete_task, capture_inbox, update_inbox, organize_inbox, delete_inbox.
+- `destructive` actions need `?confirm=true`.
+- Task create/rename/tick routes use them too.
 - Each later feature adds its actions. Destructive actions must require confirmation when added.
 
 ## Task fields

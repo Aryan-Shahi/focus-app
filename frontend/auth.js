@@ -44,7 +44,7 @@
   if (onLoginPage) return;
 
   // The one place the main menu is defined, so every page shows the same tabs.
-  const TABS = [["/", "Tasks"], ["/habits.html", "Habits"], ["/ai.html", "AI"], ["/stats.html", "Statistics"], ["/settings.html", "Settings"]];
+  const TABS = [["/", "Tasks"], ["/inbox.html", "Inbox"], ["/habits.html", "Habits"], ["/ai.html", "AI"], ["/stats.html", "Statistics"], ["/settings.html", "Settings"]];
   document.addEventListener("DOMContentLoaded", () => {
     const nav = document.querySelector("nav");
     if (!nav) return;
@@ -61,6 +61,17 @@
       }
       nav.appendChild(link);
     });
+    // Quick Capture: a button in the menu and the "q" key on every page.
+    const capture = document.createElement("button");
+    capture.type = "button";
+    capture.id = "capture-open";
+    capture.textContent = "+ Capture";
+    capture.title = "Quick capture (press q)";
+    capture.addEventListener("click", () => window.openCapture && window.openCapture());
+    nav.appendChild(capture);
+    const script = document.createElement("script");
+    script.src = "/capture.js?v=44";
+    document.body.appendChild(script);
   });
 
   document.addEventListener("DOMContentLoaded", async () => {

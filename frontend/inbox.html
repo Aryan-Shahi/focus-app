@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inbox - Focus App</title>
+  <script src="/auth.js?v=44"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" />
+  <link rel="stylesheet" href="/app.css?v=44" />
+</head>
+<body>
+  <h1>Inbox</h1>
+  <nav></nav>
+  <p class="meta">Press q on any page to capture. Organize here when you have time.</p>
+  <select id="inbox-status" aria-label="Show">
+    <option value="open">To organize</option>
+    <option value="converted">Made into tasks</option>
+    <option value="archived">Archived</option>
+  </select>
+  <div id="inbox-list">Loading...</div>
+
+  <dialog id="organize-dialog" aria-label="Make a task">
+    <h3>Make a task</h3>
+    <label>Title <input id="organize-title" maxlength="200" /></label>
+    <label>Folder <select id="organize-folder"></select></label>
+    <label>Deadline date <input type="date" id="organize-date" /></label>
+    <label>Deadline time (optional) <input type="time" id="organize-time" /></label>
+    <label>Priority
+      <select id="organize-priority">
+        <option value="0">None</option><option value="1">Low</option>
+        <option value="2">Medium</option><option value="3">High</option>
+      </select>
+    </label>
+    <label>Estimate (minutes) <input type="number" id="organize-estimate" min="1" max="100000" /></label>
+    <p id="organize-error" class="warn" role="alert"></p>
+    <button type="button" id="organize-save">Create task</button>
+    <button type="button" id="organize-cancel">Cancel</button>
+  </dialog>
+  <script src="/inbox.js?v=44"></script>
+</body>
+</html>

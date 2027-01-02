@@ -30,16 +30,19 @@ class Action:
     schema: Type[BaseModel]
     handler: Callable
     undo: Callable  # (session, log) -> None; raises 409 if it is no longer safe
+    destructive: bool = False  # runs only when the caller passes confirmed=True
 
 
 ACTIONS: dict[str, Action] = {}
 
 
-def register(name: str, description: str, schema: Type[BaseModel], handler: Callable, undo: Callable):
-    ACTIONS[name] = Action(name, description, schema, handler, undo)
+def register(name: str, description: str, schema: Type[BaseModel], handler: Callable, undo: Callable,
+             destructive: bool = False):
+    ACTIONS[name] = Action(name, description, schema, handler, undo, destructive)
 
 
-def run(session: Session, name: str, params: dict, source: str = "ui") -> BaseModel:
+def run(session: Session, name: str, params: dict, source: str = "ui",
+        confirmed: bool = False) -> Optional[BaseModel]:
     action = ACTIONS.get(name)
     if action is None:
         raise HTTPException(status_code=404, detail="Unknown action")
@@ -49,6 +52,8 @@ def run(session: Session, name: str, params: dict, source: str = "ui") -> BaseMo
         raise HTTPException(status_code=422, detail=[
             {"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()
         ])
+    if action.destructive and not confirmed:
+        raise HTTPException(status_code=409, detail="This action needs confirmation")
     outcome = action.handler(session, data)
     if outcome.before != outcome.after:  # nothing changed, nothing to remember
         session.add(ActionLog(
@@ -57,7 +62,8 @@ def run(session: Session, name: str, params: dict, source: str = "ui") -> BaseMo
             before=outcome.before, after=outcome.after,
         ))
     session.commit()
-    session.refresh(outcome.result)
+    if outcome.result is not None:  # None after a deletion
+        session.refresh(outcome.result)
     return outcome.result
 
 
@@ -73,4 +79,4 @@ def undo(session: Session, log_id: int) -> None:
     session.commit()
 
 
-from app.actions import tasks  # noqa: E402,F401  (registers the task actions)
+from app.actions import inbox, tasks  # noqa: E402,F401  (registers the actions)

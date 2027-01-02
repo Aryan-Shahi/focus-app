@@ -12,7 +12,8 @@ router = APIRouter(prefix="/api/actions", tags=["actions"])
 @router.get("")
 def list_actions():
     """Each action with the JSON schema of its input (what an agent needs to call it)."""
-    return [{"name": a.name, "description": a.description, "input": a.schema.model_json_schema()}
+    return [{"name": a.name, "description": a.description, "destructive": a.destructive,
+             "input": a.schema.model_json_schema()}
             for a in actions.ACTIONS.values()]
 
 
@@ -28,6 +29,6 @@ def undo(log_id: int, session: Session = Depends(get_session)):
 
 
 @router.post("/{name}")
-def run_action(name: str, params: dict, session: Session = Depends(get_session)):
+def run_action(name: str, params: dict, confirm: bool = False, session: Session = Depends(get_session)):
     # The source is set here, never taken from the request.
-    return actions.run(session, name, params, source="ui")
+    return actions.run(session, name, params, source="ui", confirmed=confirm)

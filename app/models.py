@@ -194,3 +194,22 @@ class SchemaMigration(SQLModel, table=True):
     version: int = Field(primary_key=True)
     name: str
     applied_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+class InboxItem(SQLModel, table=True):
+    """Something captured quickly, to be organized later."""
+
+    __tablename__ = "inbox_items"
+
+    user_id: Optional[int] = owner_column()
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    text: str = Field(sa_column=Column(Text, nullable=False))
+    kind: str = "note"  # task | idea | reminder | note | remember | plan
+    status: str = "open"  # open | converted | archived
+    node_id: Optional[int] = Field(  # the task it became
+        default=None, sa_column=Column(Integer, ForeignKey("nodes.id", ondelete="SET NULL"), nullable=True)
+    )
+    created_at: datetime = Field(
+        default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
