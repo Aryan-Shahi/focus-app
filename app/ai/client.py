@@ -4,6 +4,7 @@ Only the backend talks to NVIDIA. The model name is always a parameter.
 """
 import json
 import re
+import time
 from typing import Optional, Type, TypeVar
 
 import openai
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 from app.config import settings
 
 T = TypeVar("T", bound=BaseModel)
+REPAIR_DEADLINE = 150  # seconds
 
 
 class AIError(Exception):
@@ -33,7 +35,7 @@ def get_client(api_key: str = "") -> OpenAI:
         base_url=settings.nvidia_base_url,
         api_key=api_key,
         timeout=120,
-        max_retries=1,
+        max_retries=0,  # a hidden retry doubled the longest wait
     )
 
 
@@ -46,7 +48,7 @@ def get_gemini_client(api_key: str = "") -> OpenAI:
         base_url=settings.gemini_base_url,
         api_key=api_key,
         timeout=120,
-        max_retries=1,
+        max_retries=0,  # a hidden retry doubled the longest wait
     )
 
 
@@ -89,8 +91,11 @@ def chat_json(model: str, system: str, user: str, schema: Type[T], max_attempts:
     ]
     use_guided = not gemini  # guided_json is NVIDIA-only
     attempts = 0
+    started = time.monotonic()
 
     while attempts < max_attempts:
+        if attempts and time.monotonic() - started > REPAIR_DEADLINE:
+            break  # don't keep the user waiting to repair bad output
         kwargs = dict(model=model, messages=messages, temperature=0.2, max_tokens=16384 if gemini else 8192)
         if use_guided:
             kwargs["extra_body"] = {"guided_json": json_schema}

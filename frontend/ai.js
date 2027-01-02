@@ -258,7 +258,12 @@ async function generate() {
   }
 }
 
+let saving = false; // a second click must not save the same plan twice
+
 async function confirmPlan() {
+  if (saving || !plan) return;
+  saving = true;
+  $("generate").disabled = true;
   const path = planKind === "todo" ? "/api/ai/todos/confirm" : "/api/ai/syllabus/confirm";
   const value = $("destination").value;
   const parent_id = value === "" ? null : Number(value);
@@ -275,16 +280,21 @@ async function confirmPlan() {
     renderPreview();
     await loadDestinations();
   } catch (err) { /* alert already shown */ }
+  finally {
+    saving = false;
+    $("generate").disabled = false;
+  }
 }
 
 // ---------- start ----------
 async function init() {
+  const destinations = loadDestinations(); // both at once
   info = await api("GET", "/api/ai/models");
   if (!info.configured) {
     $("key-warning").textContent = "No AI key is set. Add one on the Settings page.";
   }
   fillModels();
-  await loadDestinations();
+  await destinations;
 }
 $("model").addEventListener("change", showGuidance);
 $("custom-model").addEventListener("input", showGuidance);

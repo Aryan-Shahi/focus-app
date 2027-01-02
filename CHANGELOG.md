@@ -1,4 +1,7 @@
 # Changelog
+## Step 38
+- AI: no double save, no hidden retry, time limit on output repair, faster AI page and saving.
+
 ## Step 37
 - Faster Statistics (period, task and recent queries filtered in the database) and folder copying.
 

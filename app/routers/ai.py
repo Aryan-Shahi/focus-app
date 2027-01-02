@@ -184,6 +184,7 @@ class Builder:
         node = Node(title=title, node_type=node_type, parent_id=parent_id, position=pos)
         self.session.add(node)
         self.session.flush()  # gives the node an id
+        self.next_pos[node.id] = 0  # new, so it has no children to look up
         self.count += 1
         return node
 

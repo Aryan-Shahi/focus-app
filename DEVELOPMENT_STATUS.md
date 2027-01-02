@@ -56,3 +56,8 @@ Not tested: real browser, Supabase, NVIDIA.
 - Copying a test tree (5 folders, 5 tasks): SELECTs 25 -> 5.
 - Period, single-task and recent statistics now fetch only the rows they need (timing not measured).
 - 45 tests pass on SQLite. Not checked: Supabase. Next: Step 38 (AI timeouts, retries, duplicate saves).
+
+## Step 38: AI reliability (awaiting your confirmation)
+- Double click on "Confirm and save" sends one save (simulated browser).
+- SDK retry removed (a timed-out call waits 120 s, was up to about 240 s). A brief provider error now shows at once in manual mode.
+- 47 tests pass with mocked AI. Not checked: real NVIDIA or Gemini keys. Next: Step 39 (login, settings, session expiry).
