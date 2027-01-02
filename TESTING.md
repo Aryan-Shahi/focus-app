@@ -5,6 +5,13 @@
   actions and undo work, step 40 code still runs afterwards); Chromium at 1200px and 390px.
 - Not checked: Supabase, Windows, real phones, real AI keys.
 
+## Step 43
+66 tests pass; row labels, Details and Statistics used in Chromium at 390px. Not checked: Supabase, Windows.
+
+1. Give a task a 1 minute estimate, run its timer over 1 minute, stop: the row shows how far over.
+2. Details shows tracked time, days, and (once a similar task is finished) an average.
+3. Tick it: Statistics > Estimated vs actual lists it.
+
 ## Step 42
 62 tests pass. Replace and add restores also checked on PostgreSQL 16, your three script backups pass
 validation, and the Settings page was used in Chromium at 390px. Not checked: Supabase, Windows.

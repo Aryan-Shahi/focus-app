@@ -209,3 +209,5 @@ body:not(:has(nav)) input { display: block; width: 100%; margin: 4px 0 14px; pad
 #details-dialog label > * { display: block; width: 100%; box-sizing: border-box; margin-top: 2px; }
 #details-save { background: var(--accent); border-color: var(--accent); color: #fff; }
 #details-save:hover:not(:disabled) { background: var(--accent-hover); }
+#details-report p { margin: 4px 0; overflow-wrap: anywhere; }
+#details-dialog { max-height: 90vh; overflow-y: auto; }

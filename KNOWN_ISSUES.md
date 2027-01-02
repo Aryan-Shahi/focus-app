@@ -1,4 +1,6 @@
 # Known issues
+- A forgotten timer counts as work; delete the session on Statistics. Timers have no pause button.
+- "Similar tasks" compares title words only.
 - `completed_at` is empty for tasks ticked before step 41; reports must not guess it.
 - Move, copy, delete, reorder, folders, habits, timers and AI saves are not actions yet (no history or undo).
 - `action_log` is never trimmed.

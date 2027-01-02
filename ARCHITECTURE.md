@@ -15,6 +15,10 @@ New tables: a model (created at startup). Changed tables: a numbered, additive, 
 A new included table needs a row schema, export, restore, erase and CSV if useful; a new column needs a
 field in the row schema (with a default, so older files still load). Bump VERSION only for breaking changes.
 
+## Time
+`routers/time_report.py`: actual = finished sessions of an item and its contents. Similar = finished items
+sharing at least 30% of title words, else same folder. No AI call. Reports and reminders should reuse it.
+
 ## Actions (the future agent's only way to change data)
 `app/actions/`: name + Pydantic schema + handler + undo. `run()` validates, executes and writes
 `action_log` in one transaction. Ownership comes from the session. No raw SQL from callers.

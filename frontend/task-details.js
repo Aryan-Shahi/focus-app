@@ -32,6 +32,13 @@ function taskBadges(node) {
   }
   if (node.priority) add(PRIORITY_NAMES[node.priority] + " priority", node.priority === 3 ? "high" : "");
   if (node.estimate_minutes) add("Est. " + formatMinutes(node.estimate_minutes));
+  // node.total_seconds includes everything inside, which is what an estimate covers
+  if (node.estimate_minutes && node.total_seconds) {
+    const diff = Math.round(node.total_seconds / 60) - node.estimate_minutes;
+    const percent = " (" + Math.round(100 * Math.abs(diff) / node.estimate_minutes) + "%)";
+    if (diff > 0) add(formatMinutes(diff) + " over" + percent, "high");
+    else if (diff < 0 && node.is_done) add(formatMinutes(-diff) + " under" + percent);
+  }
   if (node.notes) add("Notes");
   return badges;
 }
@@ -49,6 +56,47 @@ function openDetails(node) {
   field("notes").value = node.notes || "";
   showDetailsError("");
   field("dialog").showModal();
+  showTimeReport(node);
+}
+
+const shortTime = (seconds) => seconds < 60 ? Math.round(seconds) + "s" : formatMinutes(Math.round(seconds / 60));
+
+async function showTimeReport(node) {
+  const box = field("report");
+  box.textContent = "Loading time history...";
+  let report;
+  try {
+    report = await api("GET", "/api/time/tasks/" + node.id + "?tz_offset=" + -new Date().getTimezoneOffset());
+  } catch (err) {
+    box.textContent = "Time history is unavailable.";
+    return;
+  }
+  if (detailsNode !== node) return; // another task was opened meanwhile
+  box.textContent = "";
+  const line = (text) => box.appendChild(Object.assign(document.createElement("p"), { textContent: text }));
+
+  line("Tracked: " + shortTime(report.actual_seconds) + " in " + report.session_count + " session(s)" +
+       (report.running_seconds ? ", plus " + shortTime(report.running_seconds) + " running now" : ""));
+  if (report.state) {
+    const words = { over: "over the estimate", under: "under the estimate", exact: "exactly as estimated",
+                    in_progress: "still left of the estimate (not finished)" };
+    const amount = report.state === "exact" ? "" :
+      shortTime(Math.abs(report.difference_seconds)) + " (" + Math.abs(report.percent) + "%) ";
+    line(amount + words[report.state]);
+  }
+  if (report.history.length) {
+    line("By day: " + report.history.map((d) => d.date.slice(5) + " " + shortTime(d.seconds)).join(", "));
+  }
+  const similar = report.similar;
+  if (similar.count) {
+    line("Average of " + similar.count + " finished task(s) with " + (similar.basis === "same folder" ? "the same folder" : "similar titles") +
+         ": " + shortTime(similar.average_seconds) + " (" + similar.examples.map((e) => e.title).join(", ") + ")");
+    const use = Object.assign(document.createElement("button"), { type: "button", textContent: "Use as estimate" });
+    use.addEventListener("click", () => {
+      field("estimate").value = Math.max(1, Math.round(similar.average_seconds / 60));
+    });
+    box.appendChild(use);
+  }
 }
 
 field("cancel").addEventListener("click", () => field("dialog").close());

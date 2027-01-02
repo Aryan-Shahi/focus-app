@@ -1,4 +1,8 @@
 # Changelog
+## Step 43
+- Estimated vs actual: row label, task history and similar-task average in Details ("Use as estimate"),
+  comparison table on Statistics.
+
 ## Step 42
 - Settings: versioned JSON backup (no passwords, keys or undo history), six CSV exports.
 - Restore with validation: add as copies, or replace (typed confirmation, safety download first).

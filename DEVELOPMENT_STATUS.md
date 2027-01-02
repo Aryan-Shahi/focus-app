@@ -8,10 +8,11 @@ Read with ARCHITECTURE.md, FEATURE_ROADMAP.md, KNOWN_ISSUES.md, TESTING.md. PRD.
 - Steps 35-40 (Phase 1): speed, reliability, login fixes, pinned versions, start.bat.
   The owner's confirmation was never recorded here.
 - Step 41: task details, migrations, actions (owner moved on).
-- Step 42: backup, export, restore. **Awaiting confirmation.**
+- Step 42: backup, export, restore (owner moved on).
+- Step 43: estimated vs actual time. **Awaiting confirmation.**
 
 ## Next
-Step 43: estimated vs actual time.
+Step 44: Quick Capture inbox.
 
 ## Working rules
 One step at a time; deliver changed files as a ZIP with STEP-N.md; wait for confirmation;
