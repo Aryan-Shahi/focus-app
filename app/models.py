@@ -213,3 +213,24 @@ class InboxItem(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
     )
+
+
+class ScheduleBlock(SQLModel, table=True):
+    """Planned time, in the user's own wall-clock time. Never changes a task's deadline."""
+
+    __tablename__ = "schedule_blocks"
+
+    user_id: Optional[int] = owner_column()
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    kind: str = "work"  # work (a planned focus session) | break
+    node_id: Optional[int] = Field(
+        default=None, sa_column=Column(Integer, ForeignKey("nodes.id", ondelete="CASCADE"), nullable=True)
+    )
+    title: str = ""  # used when there is no task
+    day: date = Field(index=True)
+    start_time: str  # "HH:MM"
+    end_time: str
+    created_at: datetime = Field(
+        default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )

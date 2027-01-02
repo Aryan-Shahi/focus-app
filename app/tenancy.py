@@ -8,7 +8,7 @@ from sqlalchemy import event, select
 from sqlalchemy.orm import Session as BaseSession
 from sqlalchemy.orm import with_loader_criteria
 
-from app.models import ActionLog, Habit, InboxItem, HabitGoal, HabitLog, HabitSetting, Node, TimerSession
+from app.models import ActionLog, Habit, InboxItem, HabitGoal, HabitLog, HabitSetting, Node, ScheduleBlock, TimerSession
 
 
 @event.listens_for(BaseSession, "do_orm_execute")
@@ -22,6 +22,7 @@ def limit_to_owner(state):
         with_loader_criteria(TimerSession, TimerSession.user_id == user_id, include_aliases=True),
         with_loader_criteria(ActionLog, ActionLog.user_id == user_id, include_aliases=True),
         with_loader_criteria(InboxItem, InboxItem.user_id == user_id, include_aliases=True),
+        with_loader_criteria(ScheduleBlock, ScheduleBlock.user_id == user_id, include_aliases=True),
         with_loader_criteria(Habit, Habit.user_id == user_id, include_aliases=True),
         with_loader_criteria(HabitLog, HabitLog.habit_id.in_(my_habits), include_aliases=True),
         with_loader_criteria(HabitGoal, HabitGoal.habit_id.in_(my_habits), include_aliases=True),
@@ -35,5 +36,5 @@ def set_owner(session, flush_context, instances):
     if user_id is None:
         return
     for obj in session.new:
-        if isinstance(obj, (Node, Habit, TimerSession, ActionLog, InboxItem)) and obj.user_id is None:
+        if isinstance(obj, (Node, Habit, TimerSession, ActionLog, InboxItem, ScheduleBlock)) and obj.user_id is None:
             obj.user_id = user_id

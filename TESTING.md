@@ -5,6 +5,15 @@
   actions and undo work, step 40 code still runs afterwards); Chromium at 1200px and 390px.
 - Not checked: Supabase, Windows, real phones, real AI keys.
 
+## Step 45
+73 tests pass; upgrade and undo also checked on PostgreSQL 16; used in Chromium at 360px and 1200px.
+Not checked: Supabase, Windows, real phones.
+
+1. Calendar > Plan an unplanned task; add a break; add a second task.
+2. Move a block to another day: the task's deadline stays the same.
+3. Week view, arrows and Today work. Start on a block opens Tasks with the timer running.
+4. Remove a block: the task is still on Tasks.
+
 ## Step 44
 70 tests pass; upgrade and undo also checked on PostgreSQL 16; capture, organize and menu used in Chromium
 at phone and desktop widths. Not checked: Supabase, Windows, real phones.

@@ -38,8 +38,13 @@ def inbox(conn):
     protect(conn, "inbox_items")  # the table itself is made by create_all
 
 
+def calendar(conn):
+    protect(conn, "schedule_blocks")
+
+
 MIGRATIONS = [(41, "task planning details and action history", task_details),
-              (44, "quick capture inbox", inbox)]
+              (44, "quick capture inbox", inbox),
+              (45, "calendar time blocks", calendar)]
 
 
 def run(conn):

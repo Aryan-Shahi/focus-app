@@ -101,5 +101,5 @@ def test_upgrade_keeps_existing_tasks():
     con = sqlite3.connect(settings.database_url.replace("sqlite:///", ""))
     assert con.execute("SELECT title,is_done,total_seconds,priority,notes,completed_at FROM nodes").fetchall() == [
         ("Old task", 1, 90, 0, "", None)]
-    assert con.execute("SELECT count(*) FROM schema_migrations").fetchone() == (2,)
+    assert con.execute("SELECT count(*) FROM schema_migrations").fetchone() == (3,)
     con.close()

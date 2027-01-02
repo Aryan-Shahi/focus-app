@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calendar - Focus App</title>
+  <script src="/auth.js?v=45"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" />
+  <link rel="stylesheet" href="/app.css?v=45" />
+</head>
+<body>
+  <h1>Calendar</h1>
+  <nav></nav>
+  <p>
+    <select id="cal-view" aria-label="View"><option value="day">Day</option><option value="week">Week</option></select>
+    <button id="cal-prev" aria-label="Previous">&larr;</button>
+    <button id="cal-today">Today</button>
+    <button id="cal-next" aria-label="Next">&rarr;</button>
+    <input type="date" id="cal-date" aria-label="Date" />
+    <button id="cal-add">+ Add</button>
+  </p>
+  <div id="cal-days">Loading...</div>
+  <h2>Not planned yet</h2>
+  <div id="cal-unscheduled"></div>
+
+  <dialog id="block-dialog" aria-label="Calendar entry">
+    <h3 id="block-heading"></h3>
+    <label>Type <select id="block-kind"><option value="work">Work</option><option value="break">Break</option></select></label>
+    <label id="block-task-row">Task <select id="block-node"></select></label>
+    <label>Title (if no task) <input id="block-title" maxlength="200" /></label>
+    <label>Date <input type="date" id="block-day" /></label>
+    <label>Start <input type="time" id="block-start" /></label>
+    <label>End <input type="time" id="block-end" /></label>
+    <p id="block-error" class="warn" role="alert"></p>
+    <button type="button" id="block-save">Save</button>
+    <button type="button" id="block-cancel">Cancel</button>
+  </dialog>
+  <script src="/calendar.js?v=45"></script>
+</body>
+</html>

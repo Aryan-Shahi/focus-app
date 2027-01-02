@@ -19,12 +19,17 @@ field in the row schema (with a default, so older files still load). Bump VERSIO
 `routers/time_report.py`: actual = finished sessions of an item and its contents. Similar = finished items
 sharing at least 30% of title words, else same folder. No AI call. Reports and reminders should reuse it.
 
+## Calendar
+`schedule_blocks` holds planned time (day + "HH:MM", local, not past midnight), separate from deadlines.
+`GET /api/calendar?start&end&today` returns blocks, deadlines and unplanned open tasks.
+
 ## Actions (the future agent's only way to change data)
 `app/actions/`: name + Pydantic schema + handler + undo. `run()` validates, executes and writes
 `action_log` in one transaction. Ownership comes from the session. No raw SQL from callers.
 - `GET /api/actions` (names and input schemas), `POST /api/actions/{name}`
 - `GET /api/actions/history`, `POST /api/actions/history/{id}/undo` (refused if the item changed since)
-- Now: create_task, update_task, complete_task, capture_inbox, update_inbox, organize_inbox, delete_inbox.
+- Now: create_task, update_task, complete_task, capture_inbox, update_inbox, organize_inbox, delete_inbox,
+  schedule_task, update_block, unschedule.
 - `destructive` actions need `?confirm=true`.
 - Task create/rename/tick routes use them too.
 - Each later feature adds its actions. Destructive actions must require confirmation when added.

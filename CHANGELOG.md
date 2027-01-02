@@ -1,4 +1,8 @@
 # Changelog
+## Step 45
+- Calendar page (day and week): work blocks, breaks, deadlines shown separately, edit/move, unplanned list,
+  start a timer from a block. In backups and CSV. New `schedule_blocks` table.
+
 ## Step 44
 - Inbox page and Quick Capture (menu button or "q"). Make tasks (folder, deadline, priority, estimate),
   change type, archive, delete. Included in backups and CSV. New `inbox_items` table.

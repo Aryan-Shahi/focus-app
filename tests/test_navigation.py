@@ -4,10 +4,10 @@ FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
 
 def test_pages_use_the_shared_menu():
-    for name in ("index", "inbox", "habits", "ai", "stats"):
+    for name in ("index", "inbox", "calendar", "habits", "ai", "stats"):
         html = (FRONTEND / f"{name}.html").read_text(encoding="utf-8")
         assert "<nav></nav>" in html
-        assert 'src="/auth.js?v=44"' in html
+        assert 'src="/auth.js?v=45"' in html
     script = (FRONTEND / "auth.js").read_text(encoding="utf-8")
     for label in ("Tasks", "Habits", "AI", "Statistics"):
         assert f'"{label}"]' in script

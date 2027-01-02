@@ -229,3 +229,23 @@ nav #capture-open { margin: 10px 12px 0 0; font-size: 13px; }
   nav a:last-child:not([aria-current])::after { font-size: 11px; }
 }
 @media print { nav #capture-open { display: none; } }
+
+/* calendar (Step 45) */
+#cal-days.week { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.cal-day { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; min-width: 0; }
+#cal-days.day .cal-day { max-width: 520px; }
+.cal-day.today { border-color: var(--accent); border-width: 2px; }
+.cal-day h3 { margin: 0 0 8px; }
+.cal-deadline { color: var(--error); border: 1px dashed var(--error); border-radius: var(--radius); padding: 4px 8px; margin: 4px 0; overflow-wrap: anywhere; }
+.cal-block { border-left: 4px solid var(--accent); padding: 4px 8px; margin: 8px 0; overflow-wrap: anywhere; }
+.cal-block.break { border-left-color: var(--line); color: var(--text-2); }
+.cal-block button, .cal-open button { margin: 4px 4px 0 0; }
+.cal-open { display: flex; gap: 8px; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding: 4px 0; overflow-wrap: anywhere; }
+#block-dialog { width: min(360px, calc(100vw - 32px)); box-sizing: border-box; max-height: 90vh; overflow-y: auto; }
+#block-dialog label { display: block; margin: 8px 0; color: var(--text-2); }
+#block-dialog label[hidden] { display: none; }
+#block-dialog label > * { display: block; width: 100%; box-sizing: border-box; margin-top: 2px; }
+@media (max-width: 720px) {
+  nav { overflow-x: auto; }
+  nav a { flex: 1 0 auto; padding-left: 1px; padding-right: 1px; }
+}
