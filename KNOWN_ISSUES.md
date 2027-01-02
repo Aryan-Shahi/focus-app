@@ -1,5 +1,5 @@
 # Known issues (from code reading)
-- A habit tick reloads overview, month and history, and redraws the whole page.
+- Habit page still redraws fully after saving (once per burst of ticks).
 - Statistics endpoints load every timer session on each request.
 - Copying a large folder queries the database once or more per item.
 - AI: 120 s timeout plus 1 retry per call, so one request can wait several minutes.

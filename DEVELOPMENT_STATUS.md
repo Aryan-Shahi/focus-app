@@ -47,3 +47,7 @@ Not tested: real browser, Supabase, NVIDIA.
 - Fixed: a failed Pomodoro auto-stop retried every second; failed Start/Stop left stale buttons.
 - Tests: 43 pass on SQLite. Refresh and retry checked with a stubbed browser. Not checked: real browser, Supabase.
 - Next: Step 36 (habit ticks).
+
+## Step 36: habit ticks (awaiting your confirmation)
+- 5 quick ticks: 15 reload requests before, 3 after (simulated browser). 43 tests pass on SQLite.
+- Not checked: real browser, Supabase. Next: Step 37 (Statistics and folder copy speed).

@@ -16,7 +16,7 @@ async function loadGrid() {
   const request = ++gridRequest;
   const [y, m] = shownMonth();
   const view = await api("GET", monthUrl(y, m));
-  if (request === gridRequest) drawGrid(view); // ignore late answers for an old month
+  if (request === gridRequest && !pendingSaves) drawGrid(view); // ignore late answers for an old month
 }
 
 function drawGrid(v) {
@@ -68,7 +68,7 @@ function drawGrid(v) {
       box.disabled = date > today && !box.checked;
       box.setAttribute("aria-label", h.name + " " + date);
       box.addEventListener("change", () =>
-        saveAndReload("/api/habits/" + h.id + "/logs/" + date, { done: box.checked }));
+        saveLog(h.id, date, box.checked));
       const tick = row.insertCell();
       if ((v.first_weekday + d - 1) % 7 === 5) tick.className = "sat";
       tick.append(box);

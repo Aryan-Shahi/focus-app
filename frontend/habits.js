@@ -34,8 +34,42 @@ let today = fmt(new Date()); // the browser decides what "today" is
 let selected = today;
 let data = null;
 
+// ---------- saving ticks ----------
+let pendingSaves = 0;
+let reloadTimer = null;
+const saveQueue = new Map(); // one queue per habit and day keeps quick on/off clicks in order
+
+async function saveLog(habitId, date, done) {
+  pendingSaves++;
+  clearTimeout(reloadTimer);
+  if (data) { // remember the tick straight away
+    data.logs = data.logs.filter(l => !(l.habit_id === habitId && l.date === date));
+    if (done) data.logs.push({ habit_id: habitId, date });
+  }
+  const key = habitId + "/" + date;
+  const request = (saveQueue.get(key) || Promise.resolve())
+    .catch(() => {})
+    .then(() => api("PUT", "/api/habits/" + habitId + "/logs/" + date, { done }));
+  saveQueue.set(key, request);
+  try {
+    await request;
+  } finally {
+    pendingSaves--;
+    // one reload after the last save; it also undoes a tick that failed to save
+    if (!pendingSaves) reloadTimer = setTimeout(load, 500);
+  }
+}
+
+window.addEventListener("beforeunload", (e) => {
+  if (pendingSaves) e.preventDefault();
+});
+
+let loadRequest = 0;
 async function load() {
-  data = await api("GET", "/api/habits/overview?days=182&end=" + today);
+  const request = ++loadRequest;
+  const fresh = await api("GET", "/api/habits/overview?days=182&end=" + today);
+  if (request !== loadRequest || pendingSaves) return; // outdated: a newer reload follows
+  data = fresh;
   const dayInput = document.getElementById("day");
   dayInput.min = data.start;
   dayInput.max = data.end;
@@ -64,8 +98,8 @@ function drawChecklist() {
     box.checked = doneIds.has(habit.id);
     box.setAttribute("aria-label", "Done: " + habit.name);
     box.addEventListener("change", async () => {
-      await api("PUT", "/api/habits/" + habit.id + "/logs/" + selected, { done: box.checked });
-      await load(); // graph and heatmap update right away
+      label.className = box.checked ? "done" : "";
+      await saveLog(habit.id, selected, box.checked);
     });
     const label = document.createElement("span");
     label.textContent = " " + habit.name;
